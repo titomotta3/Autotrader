@@ -1,0 +1,2605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Atlantic DGF — Industry Scanner</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background: #f1f5f9; color: #1e293b; min-height: 100vh; font-size: 13px; }
+
+.topbar { background: linear-gradient(135deg, #1e3a5f 0%, #0f4c81 60%, #1565c0 100%); color: #fff; padding: 0 24px; height: 60px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 12px rgba(15,76,129,.35); }
+.logo-title { font-size: 16px; font-weight: 800; letter-spacing: -.3px; }
+.logo-title span { color: #64b5f6; }
+.logo-sub { font-size: 10px; opacity: .6; letter-spacing: 1px; text-transform: uppercase; margin-top: 2px; }
+.topbar-right { display: flex; align-items: center; gap: 14px; }
+.clock { font-size: 12px; opacity: .65; font-variant-numeric: tabular-nums; background: rgba(255,255,255,.1); padding: 4px 10px; border-radius: 20px; }
+.live-pill { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; background: rgba(255,255,255,.12); border-radius: 20px; padding: 5px 12px; border: 1px solid rgba(255,255,255,.15); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: #78909c; flex-shrink: 0; }
+.dot.live { background: #4caf50; box-shadow: 0 0 6px #4caf50; }
+.dot.scanning { background: #ffb300; box-shadow: 0 0 6px #ffb300; animation: blink .6s infinite; }
+@keyframes blink { 0%,100%{opacity:1}50%{opacity:.25} }
+.notif-btn { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2); border-radius: 20px; padding: 5px 14px; font-size: 12px; font-weight: 600; cursor: pointer; color: rgba(255,255,255,.85); transition: all .15s; }
+.notif-btn:hover { background: rgba(255,255,255,.2); }
+.notif-btn.on { color: #4caf50; border-color: #4caf50; background: rgba(76,175,80,.15); }
+
+.layout { display: grid; grid-template-columns: 260px 1fr; min-height: calc(100vh - 60px); }
+
+/* ── SIDEBAR ── */
+.sidebar { background: #fff; border-right: 1px solid #e2e8f0; display: flex; flex-direction: column; overflow: hidden; box-shadow: 2px 0 8px rgba(0,0,0,.04); }
+.sb-head { padding: 16px 16px 12px; border-bottom: 1px solid #f1f5f9; background: linear-gradient(135deg, #f8faff, #eef4ff); }
+.sb-title { font-size: 13px; font-weight: 800; color: #1e3a5f; }
+.sb-sub { font-size: 11px; color: #64748b; margin-top: 3px; }
+.search-wrap { padding: 10px 14px; border-bottom: 1px solid #f1f5f9; position: relative; }
+.search-wrap input { width: 100%; border: 1.5px solid #e2e8f0; border-radius: 8px; padding: 7px 10px 7px 32px; font-size: 13px; outline: none; background: #f8fafc; color: #1e293b; transition: border-color .15s; font-family: inherit; }
+.search-wrap input:focus { border-color: #1976d2; background: #fff; box-shadow: 0 0 0 3px rgba(25,118,210,.1); }
+.search-icon { position: absolute; left: 24px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 14px; pointer-events: none; }
+.sb-actions { padding: 8px 14px; border-bottom: 1px solid #f1f5f9; display: flex; gap: 6px; flex-wrap: wrap; }
+.btn-xs { border: none; border-radius: 6px; padding: 5px 10px; font-size: 11px; font-weight: 700; cursor: pointer; transition: all .15s; font-family: inherit; }
+.btn-xs.primary { background: linear-gradient(135deg,#1976d2,#1565c0); color: #fff; box-shadow: 0 2px 4px rgba(25,118,210,.3); }
+.btn-xs.ghost { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+.btn-xs:hover { opacity: .88; transform: translateY(-1px); }
+.sector-list { flex: 1; overflow-y: auto; }
+.sector-group { border-bottom: 1px solid #f1f5f9; }
+.sector-header { padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; user-select: none; background: #f8fafc; }
+.sector-header:hover { background: #eef4ff; }
+.sector-name { font-size: 12px; font-weight: 700; color: #334155; }
+.sector-count { font-size: 11px; color: #94a3b8; }
+.sector-toggle { font-size: 11px; color: #1976d2; font-weight: 700; }
+.industry-list { }
+.industry-item { padding: 7px 14px 7px 24px; display: flex; align-items: center; gap: 8px; cursor: pointer; border-bottom: 1px solid #f8fafc; transition: background .1s; }
+.industry-item:hover { background: #eef4ff; }
+.industry-item.selected { background: #e8f0fe; }
+.ind-check { width: 15px; height: 15px; border: 1.5px solid #cbd5e1; border-radius: 4px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: all .1s; }
+.ind-check.checked { background: #1976d2; border-color: #1976d2; box-shadow: 0 1px 3px rgba(25,118,210,.35); }
+.ind-check.checked::after { content: '✓'; color: #fff; font-size: 9px; font-weight: 900; }
+.ind-name { font-size: 12px; color: #334155; flex: 1; }
+.ind-count { font-size: 10px; color: #94a3b8; background: #f1f5f9; border-radius: 10px; padding: 1px 6px; }
+
+.sb-footer { padding: 12px 14px; border-top: 2px solid #f1f5f9; background: #fafbff; }
+.selected-summary { font-size: 12px; color: #64748b; margin-bottom: 10px; }
+.selected-summary strong { color: #1976d2; }
+.api-row { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+.api-row label { font-size: 10px; font-weight: 800; color: #94a3b8; white-space: nowrap; letter-spacing: .6px; }
+.api-row input { flex: 1; border: 1.5px solid #e2e8f0; border-radius: 6px; padding: 6px 8px; font-size: 12px; outline: none; color: #1e293b; font-family: inherit; }
+.api-row input:focus { border-color: #1976d2; }
+.api-hint { font-size: 10px; color: #94a3b8; margin-bottom: 10px; }
+.api-hint a { color: #1976d2; text-decoration: none; font-weight: 600; }
+.btn-scan { width: 100%; border: none; border-radius: 10px; padding: 11px; font-size: 14px; font-weight: 800; cursor: pointer; background: linear-gradient(135deg, #1976d2, #1565c0); color: #fff; transition: all .15s; letter-spacing: .3px; font-family: inherit; box-shadow: 0 4px 12px rgba(25,118,210,.35); }
+.btn-scan:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(25,118,210,.45); }
+.btn-scan:disabled { opacity: .4; cursor: not-allowed; transform: none; box-shadow: none; }
+
+/* ── MAIN ── */
+.main-area { display: flex; flex-direction: column; overflow: hidden; }
+.prog-wrap { height: 4px; background: #e2e8f0; flex-shrink: 0; }
+.prog-bar { height: 4px; background: linear-gradient(90deg, #1976d2, #42a5f5, #4caf50); transition: width .3s; border-radius: 0 2px 2px 0; }
+
+.tabs { background: #fff; border-bottom: 2px solid #e2e8f0; display: flex; gap: 0; padding: 0 12px; flex-shrink: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { padding: 12px 13px; font-size: 12px; font-weight: 600; color: #64748b; cursor: pointer; border-bottom: 3px solid transparent; white-space: nowrap; transition: color .15s; margin-bottom: -2px; flex-shrink: 0; }
+.tab:hover { color: #1976d2; }
+.tab.active { color: #1976d2; border-bottom-color: #1976d2; font-weight: 700; }
+.badge { display: inline-flex; align-items: center; justify-content: center; background: #f1f5f9; color: #64748b; border-radius: 10px; font-size: 11px; padding: 1px 7px; margin-left: 5px; font-weight: 700; }
+.tab.active .badge { background: #1976d2; color: #fff; }
+.badge.amber { background: #fef3c7; color: #92400e; }
+.badge.green { background: #d1fae5; color: #065f46; }
+
+.main { padding: 18px 20px; overflow-y: auto; flex: 1; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+.summary-row { display: grid; grid-template-columns: repeat(auto-fit,minmax(140px,1fr)); gap: 10px; margin-bottom: 16px; }
+.stat { background: #fff; border-radius: 12px; border: 1px solid #e2e8f0; padding: 14px 16px; position: relative; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.04); transition: box-shadow .15s; }
+.stat:hover { box-shadow: 0 4px 12px rgba(0,0,0,.08); }
+.stat::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; border-radius: 12px 12px 0 0; }
+.stat:nth-child(1)::before { background: #1976d2; }
+.stat:nth-child(2)::before { background: #7c3aed; }
+.stat:nth-child(3)::before { background: #d97706; }
+.stat:nth-child(4)::before { background: #059669; }
+.stat:nth-child(5)::before { background: #0891b2; }
+.stat-label { font-size: 10px; font-weight: 700; color: #94a3b8; letter-spacing: .6px; text-transform: uppercase; margin-bottom: 6px; }
+.stat-value { font-size: 28px; font-weight: 900; color: #1e293b; line-height: 1; }
+.stat-value.amber { color: #d97706; }
+.stat-value.green { color: #059669; }
+.stat-value.blue { color: #1976d2; }
+.stat-value.red { color: #dc2626; }
+.stat-sub { font-size: 10px; color: #94a3b8; margin-top: 4px; }
+
+.filter-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.filter-row label { font-size: 10px; font-weight: 700; color: #94a3b8; white-space: nowrap; letter-spacing: .5px; text-transform: uppercase; }
+.chip { border: 1.5px solid #e2e8f0; border-radius: 20px; padding: 5px 14px; font-size: 12px; font-weight: 600; cursor: pointer; background: #fff; color: #64748b; transition: all .15s; }
+.chip:hover { border-color: #94a3b8; }
+.chip.active { background: #f1f5f9; color: #1e293b; border-color: #94a3b8; }
+.chip.buy.active { background: #fef3c7; color: #92400e; border-color: #fbbf24; }
+.chip.sell.active { background: #d1fae5; color: #065f46; border-color: #34d399; }
+.chip-sep { width: 1px; height: 20px; background: #e2e8f0; }
+.filter-row input[type=number] { width: 54px; border: 1.5px solid #e2e8f0; border-radius: 8px; padding: 5px 7px; font-size: 13px; outline: none; font-family: inherit; }
+.showing { font-size: 12px; color: #94a3b8; margin-left: auto; }
+
+.section { background: #fff; border-radius: 14px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.04); }
+.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.section-head { padding: 14px 18px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; justify-content: space-between; background: linear-gradient(135deg,#fafcff,#f8fafc); }
+.section-head h2 { font-size: 14px; font-weight: 800; color: #1e293b; }
+.section-head p { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+.section-actions { display: flex; gap: 8px; }
+.btn-sm { border: 1.5px solid #e2e8f0; background: #fff; border-radius: 8px; padding: 5px 12px; font-size: 12px; font-weight: 600; cursor: pointer; color: #475569; transition: all .15s; font-family: inherit; }
+.btn-sm:hover { background: #eef4ff; border-color: #1976d2; color: #1976d2; }
+
+table { width: 100%; border-collapse: collapse; }
+th { padding: 10px 12px; text-align: left; font-size: 10px; font-weight: 800; letter-spacing: .7px; color: #94a3b8; text-transform: uppercase; background: #f8fafc; border-bottom: 1px solid #e2e8f0; cursor: pointer; user-select: none; white-space: nowrap; transition: color .1s; }
+th:hover { color: #1976d2; }
+td { padding: 11px 12px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: #f8faff; }
+tr.row-buy td { background: linear-gradient(90deg, #fffdf0, #fffdf5); }
+tr.row-buy:hover td { background: #fef9e7; }
+tr.row-sell td { background: linear-gradient(90deg, #f0fdf6, #f0fdf8); }
+tr.row-sell:hover td { background: #e8faf0; }
+tr.row-star td { box-shadow: inset 4px 0 0 #fbbf24; }
+
+.sym { font-weight: 800; font-size: 14px; color: #1e293b; }
+.sym-name { font-size: 11px; color: #64748b; margin-top: 2px; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sym-ind { font-size: 10px; color: #94a3b8; margin-top: 2px; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.price-big { font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; }
+.chg { font-size: 11px; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.pos { color: #059669; font-weight: 600; } .neg { color: #dc2626; font-weight: 600; } .neu { color: #94a3b8; }
+
+.pill { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 800; padding: 3px 9px; border-radius: 20px; letter-spacing: .4px; text-transform: uppercase; }
+.pill-buy { background: linear-gradient(135deg, #fef3c7, #fde68a); color: #78350f; border: 1px solid #fbbf24; box-shadow: 0 1px 3px rgba(251,191,36,.25); }
+.pill-sell { background: linear-gradient(135deg, #d1fae5, #a7f3d0); color: #064e3b; border: 1px solid #34d399; box-shadow: 0 1px 3px rgba(52,211,153,.25); }
+.pill-watch { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+
+.score-ring { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; font-size: 13px; font-weight: 900; border: 3px solid #e2e8f0; }
+.score-ring.high { border-color: #4caf50; color: #15803d; background: #f0fdf4; }
+.score-ring.med { border-color: #fbbf24; color: #b45309; background: #fffbeb; }
+.score-ring.low { border-color: #e2e8f0; color: #94a3b8; }
+
+.drop-pct { font-size: 14px; font-weight: 800; }
+.from-high { font-size: 10px; color: #94a3b8; margin-top: 2px; }
+.mini-bar { background: #e2e8f0; border-radius: 4px; height: 5px; width: 80px; margin-top: 5px; overflow: hidden; }
+.mini-bar-fill { height: 5px; border-radius: 4px; }
+.fill-buy { background: linear-gradient(90deg,#fbbf24,#f59e0b); }
+.fill-sell { background: linear-gradient(90deg,#34d399,#059669); }
+.fill-watch { background: linear-gradient(90deg,#93c5fd,#60a5fa); }
+
+.rsi-val { font-size: 14px; font-weight: 700; }
+.rsi-label { font-size: 10px; margin-top: 1px; }
+.rsi-os { color: #059669; font-weight: 700; } .rsi-ob { color: #dc2626; font-weight: 700; } .rsi-neu { color: #64748b; }
+
+.vol-ratio { font-size: 13px; font-weight: 700; }
+.vol-sub { font-size: 10px; color: #94a3b8; }
+
+.weeks-num { font-size: 20px; font-weight: 900; color: #d97706; line-height: 1; }
+.weeks-sub { font-size: 10px; color: #94a3b8; }
+.week-dots { display: flex; gap: 2px; margin-top: 5px; }
+.wd { width: 7px; height: 7px; border-radius: 2px; }
+
+.analyst-rec { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 20px; display: inline-block; }
+.rec-sb { background: #d1fae5; color: #065f46; }
+.rec-b  { background: #dcfce7; color: #14532d; }
+.rec-h  { background: #fef3c7; color: #92400e; }
+.rec-s  { background: #fee2e2; color: #991b1b; }
+
+.analyst-target { font-size: 12px; color: #475569; margin-top: 3px; }
+.analyst-upside { font-size: 11px; font-weight: 700; }
+
+.news-wrap { max-width: 220px; }
+.row-news { margin-top: 8px; padding-top: 7px; border-top: 1px solid #f1f5f9; max-width: 240px; }
+.ni { display: flex; gap: 6px; margin-bottom: 5px; }
+.ni-dot { color: #cbd5e1; flex-shrink: 0; }
+.ni-text { font-size: 11px; line-height: 1.4; }
+.ni-text a { color: #1976d2; text-decoration: none; font-weight: 500; }
+.ni-text a:hover { text-decoration: underline; }
+.ni-meta { font-size: 10px; color: #94a3b8; }
+.no-news { font-size: 11px; color: #cbd5e1; font-style: italic; }
+
+.star-btn { background: none; border: none; font-size: 16px; cursor: pointer; opacity: .2; padding: 2px 4px; transition: all .15s; }
+.star-btn:hover { opacity: .6; transform: scale(1.2); }
+.star-btn.starred { opacity: 1; filter: drop-shadow(0 0 3px #fbbf24); }
+
+.scan-log { font-size: 11px; color: #64748b; padding: 8px 18px; border-top: 1px solid #f1f5f9; background: #f8fafc; }
+
+.history-list-wrap { display: flex; flex-direction: column; gap: 8px; padding: 14px; }
+.history-item { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 11px 16px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; transition: box-shadow .15s; }
+.history-item:hover { box-shadow: 0 3px 10px rgba(0,0,0,.07); }
+.history-item.h-buy { border-left: 4px solid #fbbf24; }
+.history-item.h-sell { border-left: 4px solid #34d399; }
+.h-sym { font-weight: 800; font-size: 14px; width: 56px; flex-shrink: 0; }
+.h-date { font-size: 11px; color: #94a3b8; }
+.h-price { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.h-note { font-size: 11px; color: #64748b; margin-left: auto; text-align: right; }
+
+.empty { text-align: center; padding: 60px 20px; }
+.empty-icon { font-size: 42px; margin-bottom: 14px; }
+.empty h3 { font-size: 16px; font-weight: 700; color: #334155; margin-bottom: 8px; }
+.empty p { font-size: 13px; color: #94a3b8; max-width: 340px; margin: 0 auto; line-height: 1.7; }
+
+/* ── STRIKE PRICE DISPLAY ── */
+.strike-wrap { min-width: 200px; }
+.strike-row { display: flex; align-items: baseline; gap: 6px; margin-bottom: 4px; }
+.strike-label { font-size: 9px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: #94a3b8; width: 36px; flex-shrink: 0; }
+.strike-price { font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.strike-buy  { color: #d97706; }
+.strike-sell { color: #059669; }
+.strike-stop { color: #dc2626; }
+.strike-sub  { font-size: 10px; color: #94a3b8; margin-top: 1px; line-height: 1.3; }
+.rr-badge { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 20px; margin-top: 5px; }
+.rr-good { background: #d1fae5; color: #065f46; }
+.rr-ok   { background: #fef3c7; color: #92400e; }
+.rr-bad  { background: #fee2e2; color: #991b1b; }
+.conf-badge { display: inline-flex; align-items: center; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 20px; margin-left: 4px; }
+.conf-high { background: #d1fae5; color: #065f46; }
+.conf-med  { background: #fef3c7; color: #92400e; }
+.conf-low  { background: #f1f5f9; color: #64748b; }
+
+/* Price bar: stop | buy | current | sell */
+.price-bar-wrap { margin-top: 8px; }
+.price-bar-track { position: relative; height: 8px; background: #f1f5f9; border-radius: 4px; margin: 4px 0; }
+.pbar-stop    { position: absolute; top: 0; height: 8px; background: #fecaca; border-radius: 4px 0 0 4px; }
+.pbar-buy     { position: absolute; top: 0; height: 8px; background: #fde68a; }
+.pbar-gain    { position: absolute; top: 0; height: 8px; background: #a7f3d0; border-radius: 0 4px 4px 0; }
+.pbar-current { position: absolute; top: -3px; width: 3px; height: 14px; background: #1976d2; border-radius: 2px; transform: translateX(-50%); }
+.price-bar-labels { display: flex; justify-content: space-between; font-size: 9px; color: #94a3b8; font-variant-numeric: tabular-nums; }
+
+/* ── WEEKLY MONITOR ── */
+.wm-actions { display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap; }
+.wm-progress { font-size:12px;color:#64748b; }
+.heatmap-grid { display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px;margin-bottom:22px; }
+.hm-tile { border-radius:12px;padding:12px 14px;cursor:pointer;transition:transform .15s, box-shadow .15s;box-shadow:0 2px 6px rgba(0,0,0,.1); }
+.hm-tile:hover { transform:scale(1.03);box-shadow:0 6px 16px rgba(0,0,0,.18); }
+.hm-sector { font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;opacity:.75;margin-bottom:4px; }
+.hm-name { font-size:12px;font-weight:700;line-height:1.3;margin-bottom:5px; }
+.hm-pct { font-size:20px;font-weight:900; }
+.hm-count { font-size:10px;opacity:.7;margin-top:3px; }
+.hm-dd5  { background:linear-gradient(135deg,#7f1d1d,#9b1c1c);color:#fecaca; }
+.hm-dd3  { background:linear-gradient(135deg,#991b1b,#b91c1c);color:#fee2e2; }
+.hm-dd1  { background:linear-gradient(135deg,#dc2626,#ef4444);color:#fff; }
+.hm-d0   { background:linear-gradient(135deg,#ef4444,#f87171);color:#fff; }
+.hm-flat { background:linear-gradient(135deg,#f1f5f9,#e2e8f0);color:#475569; }
+.hm-u0   { background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff; }
+.hm-u1   { background:linear-gradient(135deg,#15803d,#16a34a);color:#fff; }
+.hm-u3   { background:linear-gradient(135deg,#166534,#15803d);color:#dcfce7; }
+.hm-u5   { background:linear-gradient(135deg,#14532d,#166534);color:#bbf7d0; }
+
+.wm-section { background:#fff;border-radius:14px;border:1px solid #e2e8f0;overflow:hidden;margin-bottom:16px;box-shadow:0 1px 4px rgba(0,0,0,.04); }
+.wm-section-head { padding:13px 18px;border-bottom:1px solid #f1f5f9;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(135deg,#fafcff,#f8fafc); }
+.wm-section-head h3 { font-size:14px;font-weight:800; }
+.wm-section-head p { font-size:11px;color:#94a3b8;margin-top:1px; }
+
+.wt-table { width:100%;border-collapse:collapse; }
+.wt-table th { padding:9px 12px;font-size:10px;font-weight:800;letter-spacing:.7px;color:#94a3b8;text-transform:uppercase;background:#f8fafc;border-bottom:1px solid #e2e8f0;cursor:pointer;user-select:none;white-space:nowrap; }
+.wt-table td { padding:10px 12px;border-bottom:1px solid #f1f5f9;vertical-align:middle; }
+.wt-table tr:last-child td { border-bottom:none; }
+.wt-table tr:hover td { background:#f8faff; }
+.wt-table tr.dip-alert td { background:linear-gradient(90deg,#fffdf0,#fffdf5); }
+.wt-table tr.dip-alert:hover td { background:#fef9e7; }
+
+.dip-badge { display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:800;padding:3px 8px;border-radius:20px;background:linear-gradient(135deg,#fef3c7,#fde68a);color:#78350f;border:1px solid #fbbf24; }
+.spark { display:block; }
+.wk-change { font-size:14px;font-weight:800;font-variant-numeric:tabular-nums; }
+.from-buy-zone { font-size:10px;color:#94a3b8;margin-top:2px; }
+
+/* ── TOASTS ── */
+.toast-wrap { position: fixed; bottom: 24px; right: 24px; display: flex; flex-direction: column; gap: 8px; z-index: 999; pointer-events: none; }
+.toast { background: #1e293b; color: #fff; border-radius: 12px; padding: 12px 16px; max-width: 310px; font-size: 13px; pointer-events: all; border-left: 4px solid #1976d2; animation: tIn .25s ease; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+.toast.buy { border-left-color: #fbbf24; background: #1c1a10; }
+.toast.sell { border-left-color: #34d399; background: #0f1e16; }
+.toast-title { font-weight: 800; font-size: 14px; }
+.toast-body { font-size: 11px; opacity: .75; margin-top: 3px; line-height: 1.5; }
+@keyframes tIn { from{transform:translateX(14px);opacity:0}to{transform:none;opacity:1} }
+
+/* ── PORTFOLIO ── */
+.port-summary { display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px; }
+.port-stat { background:#fff;border-radius:12px;border:1px solid #e2e8f0;padding:14px 16px;position:relative;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.04); }
+.port-stat::before { content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:12px 12px 0 0; }
+.port-stat.ps-total::before { background:linear-gradient(90deg,#1976d2,#42a5f5); }
+.port-stat.ps-cash::before  { background:linear-gradient(90deg,#7c3aed,#a78bfa); }
+.port-stat.ps-inv::before   { background:linear-gradient(90deg,#d97706,#fbbf24); }
+.port-stat.ps-pnl::before   { background:linear-gradient(90deg,#059669,#34d399); }
+.port-stat.ps-ret::before   { background:linear-gradient(90deg,#0891b2,#22d3ee); }
+.port-stat-label { font-size:10px;font-weight:700;color:#94a3b8;letter-spacing:.6px;text-transform:uppercase;margin-bottom:6px; }
+.port-stat-value { font-size:22px;font-weight:900;line-height:1; }
+.port-stat-sub { font-size:10px;color:#94a3b8;margin-top:4px; }
+.port-sections { display:grid;grid-template-columns:1fr;gap:16px; }
+.port-section { background:#fff;border-radius:14px;border:1px solid #e2e8f0;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.04); }
+.port-section-head { padding:14px 18px;border-bottom:1px solid #f1f5f9;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(135deg,#fafcff,#f8fafc); }
+.port-section-head h3 { font-size:14px;font-weight:800; }
+.port-section-head p { font-size:11px;color:#94a3b8;margin-top:2px; }
+.alloc-bar { height:6px;border-radius:3px;background:#e2e8f0;margin-top:5px;overflow:hidden; }
+.alloc-bar-fill { height:6px;border-radius:3px;background:linear-gradient(90deg,#1976d2,#42a5f5); }
+.pnl-pos { color:#059669;font-weight:700; }
+.pnl-neg { color:#dc2626;font-weight:700; }
+.btn-exit { background:linear-gradient(135deg,#dc2626,#ef4444);color:#fff;border:none;border-radius:8px;padding:5px 12px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;transition:all .15s; }
+.btn-exit:hover { transform:translateY(-1px);box-shadow:0 3px 8px rgba(220,38,38,.35); }
+.btn-buy-sim { background:linear-gradient(135deg,#d97706,#f59e0b);color:#fff;border:none;border-radius:8px;padding:5px 12px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;transition:all .15s;white-space:nowrap; }
+.btn-buy-sim:hover { transform:translateY(-1px);box-shadow:0 3px 8px rgba(217,119,6,.4); }
+.port-empty { text-align:center;padding:40px 20px;color:#94a3b8;font-size:13px; }
+
+/* ── MODAL ── */
+.modal-overlay { position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:200;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(3px);animation:fadeIn .2s ease; }
+@keyframes fadeIn { from{opacity:0}to{opacity:1} }
+.modal { background:#fff;border-radius:18px;padding:28px;width:420px;max-width:95vw;box-shadow:0 24px 60px rgba(0,0,0,.25);animation:slideUp .2s ease; }
+@keyframes slideUp { from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1} }
+.modal-title { font-size:18px;font-weight:800;color:#1e293b;margin-bottom:4px; }
+.modal-sub { font-size:12px;color:#64748b;margin-bottom:20px; }
+.modal-price-row { display:flex;align-items:center;justify-content:space-between;background:#f8fafc;border-radius:10px;padding:12px 16px;margin-bottom:18px; }
+.modal-price-label { font-size:11px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px; }
+.modal-price-val { font-size:22px;font-weight:900;color:#1e293b; }
+.modal-field { margin-bottom:16px; }
+.modal-field label { display:block;font-size:11px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px; }
+.modal-field input { width:100%;border:1.5px solid #e2e8f0;border-radius:10px;padding:10px 14px;font-size:16px;font-weight:700;outline:none;font-family:inherit;transition:border-color .15s;color:#1e293b; }
+.modal-field input:focus { border-color:#1976d2;box-shadow:0 0 0 3px rgba(25,118,210,.1); }
+.modal-derived { background:#f8fafc;border-radius:8px;padding:10px 14px;font-size:12px;color:#475569;margin-bottom:20px;line-height:1.7; }
+.modal-derived strong { color:#1e293b; }
+.modal-actions { display:flex;gap:10px; }
+.modal-btn-cancel { flex:1;border:1.5px solid #e2e8f0;background:#fff;border-radius:10px;padding:10px;font-size:14px;font-weight:700;cursor:pointer;color:#475569;font-family:inherit;transition:all .15s; }
+.modal-btn-cancel:hover { background:#f1f5f9; }
+.modal-btn-confirm { flex:2;border:none;border-radius:10px;padding:10px;font-size:14px;font-weight:700;cursor:pointer;color:#fff;background:linear-gradient(135deg,#d97706,#f59e0b);font-family:inherit;box-shadow:0 4px 12px rgba(217,119,6,.35);transition:all .15s; }
+.modal-btn-confirm:hover { box-shadow:0 6px 16px rgba(217,119,6,.45);transform:translateY(-1px); }
+.modal-cash-warn { font-size:11px;color:#dc2626;margin-top:6px;display:none; }
+
+/* ── CLAUDE PORTFOLIO ── */
+.claude-hero { background: linear-gradient(135deg,#1e3a5f 0%,#0f4c81 55%,#1565c0 100%); border-radius: 16px; padding: 24px 28px; color: #fff; margin-bottom: 18px; position: relative; overflow: hidden; box-shadow: 0 8px 24px rgba(15,76,129,.3); }
+.claude-hero::before { content: ''; position: absolute; right: -40px; top: -40px; width: 220px; height: 220px; border-radius: 50%; background: rgba(255,255,255,.05); }
+.claude-hero::after  { content: ''; position: absolute; right: 60px; bottom: -60px; width: 160px; height: 160px; border-radius: 50%; background: rgba(255,255,255,.04); }
+.ch-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px; }
+.ch-title { font-size: 11px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; opacity: .65; margin-bottom: 6px; }
+.ch-value { font-size: 38px; font-weight: 900; line-height: 1; letter-spacing: -1px; }
+.ch-sub { font-size: 12px; opacity: .6; margin-top: 4px; }
+.ch-goal-block { text-align: right; }
+.ch-goal-label { font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; opacity: .55; margin-bottom: 4px; }
+.ch-goal-val { font-size: 22px; font-weight: 900; color: #64b5f6; }
+.ch-days { font-size: 11px; opacity: .6; margin-top: 2px; }
+.goal-bar-wrap { margin-bottom: 16px; }
+.goal-bar-label { display: flex; justify-content: space-between; font-size: 11px; opacity: .7; margin-bottom: 6px; }
+.goal-bar-track { height: 12px; background: rgba(255,255,255,.15); border-radius: 6px; overflow: hidden; }
+.goal-bar-fill { height: 12px; border-radius: 6px; background: linear-gradient(90deg,#4caf50,#69f0ae); transition: width .6s ease; position: relative; }
+.goal-bar-fill::after { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: linear-gradient(90deg,transparent,rgba(255,255,255,.25),transparent); animation: shimmer 2s infinite; }
+@keyframes shimmer { 0%{transform:translateX(-100%)} 100%{transform:translateX(100%)} }
+.ch-stats { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; }
+.ch-stat { background: rgba(255,255,255,.1); border-radius: 10px; padding: 10px 14px; }
+.ch-stat-label { font-size: 9px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; opacity: .6; margin-bottom: 4px; }
+.ch-stat-val { font-size: 18px; font-weight: 800; }
+.ch-stat-val.pos { color: #69f0ae; }
+.ch-stat-val.neg { color: #ff6b6b; }
+.claude-sections { display: grid; grid-template-columns: 1fr; gap: 14px; }
+.claude-section { background: #fff; border-radius: 14px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.04); }
+.claude-section-head { padding: 13px 18px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; justify-content: space-between; background: linear-gradient(135deg,#fafcff,#f8fafc); }
+.claude-section-head h3 { font-size: 14px; font-weight: 800; }
+.claude-section-head p { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+.ai-badge { display: inline-flex; align-items: center; gap: 5px; background: linear-gradient(135deg,#1976d2,#1565c0); color: #fff; font-size: 10px; font-weight: 800; padding: 3px 10px; border-radius: 20px; letter-spacing: .5px; }
+.log-list { padding: 10px 16px; max-height: 280px; overflow-y: auto; }
+.log-item { display: flex; gap: 10px; padding: 7px 0; border-bottom: 1px solid #f1f5f9; }
+.log-item:last-child { border-bottom: none; }
+.log-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 4px; }
+.log-dot.buy  { background: #d97706; }
+.log-dot.sell { background: #059669; }
+.log-dot.stop { background: #dc2626; }
+.log-body { font-size: 11px; color: #475569; line-height: 1.5; }
+.log-body strong { color: #1e293b; }
+.log-time { font-size: 10px; color: #94a3b8; margin-top: 1px; }
+.claude-empty { text-align: center; padding: 30px; color: #94a3b8; font-size: 12px; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div><div class="logo-title">Atlantic <span>DGF</span></div><div class="logo-sub">Market Opportunity Scanner</div></div>
+  <div class="topbar-right">
+    <button class="notif-btn" id="notif-btn" onclick="requestNotif()">🔔 Alerts</button>
+    <div id="auto-scan-badge" style="display:none;align-items:center;gap:6px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:20px;padding:4px 12px;font-size:11px;font-weight:600;color:#fff">
+      <div style="width:7px;height:7px;border-radius:50%;background:#4ade80;animation:pulse 2s infinite"></div>
+      <span id="auto-scan-label">Auto-scan active</span>
+    </div>
+    <div class="live-pill"><div class="dot" id="dot"></div><span id="dot-label">Idle</span></div>
+    <span class="clock" id="clock"></span>
+  </div>
+</div>
+
+<div class="layout">
+
+  <!-- SIDEBAR: INDUSTRY BROWSER -->
+  <div class="sidebar">
+    <div class="sb-head">
+      <div class="sb-title">Industry Browser</div>
+      <div class="sb-sub">Select industries to scan · No stock limit</div>
+    </div>
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="ind-search" placeholder="Search industries…" oninput="renderSidebar()">
+    </div>
+    <div class="sb-actions">
+      <button class="btn-xs primary" onclick="selectAll()">Select all</button>
+      <button class="btn-xs ghost" onclick="clearAll()">Clear</button>
+      <button class="btn-xs ghost" onclick="selectOnlyBuyIndustries()">Only with signals</button>
+    </div>
+    <div class="sector-list" id="sector-list"></div>
+    <div class="sb-footer">
+      <div class="selected-summary" id="sel-summary">Select industries to scan</div>
+      <div class="api-row">
+        <label>API KEY</label>
+        <input type="password" id="api-key" placeholder="Finnhub key…" autocomplete="off">
+      </div>
+      <div class="api-hint">Free key at <a href="https://finnhub.io" target="_blank">finnhub.io</a> · No credit card needed</div>
+      <div class="thr-grid">
+        <div class="thr-block buy-block">
+          <div class="thr-label">Buy Trigger (%drop)</div>
+          <input type="number" id="buy-thr" min="1" max="30" value="10">
+        </div>
+        <div class="thr-block sell-block">
+          <div class="thr-label">Sell Target (%gain)</div>
+          <input type="number" id="sell-thr" min="1" max="30" value="7">
+        </div>
+      </div>
+      <button class="btn-scan" id="scan-btn" onclick="startScan()">▶ Scan Selected Industries</button>
+    </div>
+  </div>
+
+  <!-- MAIN AREA -->
+  <div class="main-area">
+    <div class="prog-wrap"><div class="prog-bar" id="prog" style="width:0"></div></div>
+
+    <div class="tabs">
+      <div class="tab active" onclick="showTab('dashboard',this)">Dashboard <span class="badge" id="tb-all">0</span></div>
+      <div class="tab" onclick="showTab('buy',this)">Buy Signals <span class="badge amber" id="tb-buy">0</span></div>
+      <div class="tab" onclick="showTab('sell',this)">Sell Signals <span class="badge green" id="tb-sell">0</span></div>
+      <div class="tab" onclick="showTab('shortlist',this)">Shortlist ⭐ <span class="badge" id="tb-star">0</span></div>
+      <div class="tab" onclick="showTab('performance',this)">Performance <span class="badge green" id="tb-perf">0</span></div>
+      <div class="tab" onclick="showTab('portfolio',this)">💼 Portfolio <span class="badge green" id="tb-port">0</span></div>
+      <div class="tab" onclick="showTab('claude',this)">🤖 Claude's Portfolio <span class="badge" style="background:#1976d2;color:#fff" id="tb-claude">0</span></div>
+      <div class="tab" onclick="showTab('weekly',this)">Weekly Monitor <span class="badge" id="tb-weekly">0</span></div>
+      <div class="tab" onclick="showTab('history',this)">History <span class="badge" id="tb-hist">0</span></div>
+    </div>
+
+    <div class="main">
+      <div class="summary-row">
+        <div class="stat"><div class="stat-label">In scope</div><div class="stat-value blue" id="s-scope">0</div><div class="stat-sub">stocks selected</div></div>
+        <div class="stat"><div class="stat-label">Scanned</div><div class="stat-value" id="s-scanned">0</div><div class="stat-sub">completed</div></div>
+        <div class="stat"><div class="stat-label">Buy signals</div><div class="stat-value amber" id="s-buy">0</div><div class="stat-sub">≥10% below 52-wk high</div></div>
+        <div class="stat"><div class="stat-label">Sell signals</div><div class="stat-value green" id="s-sell">0</div><div class="stat-sub">recovered ≥10%</div></div>
+        <div class="stat"><div class="stat-label">Completed trades</div><div class="stat-value green" id="s-trades">0</div><div class="stat-sub">total cycles done</div></div>
+      </div>
+
+      <!-- DASHBOARD -->
+      <div class="tab-panel active" id="panel-dashboard">
+        <div class="filter-row">
+          <label>SIGNAL:</label>
+          <div class="chip buy active" onclick="toggleSig(this,'buy')">Buy</div>
+          <div class="chip sell active" onclick="toggleSig(this,'sell')">Sell</div>
+          <div class="chip active" onclick="toggleSig(this,'watch')">Watch</div>
+          <div class="chip-sep"></div>
+          <label>MIN WEEKS:</label>
+          <input type="number" id="min-weeks" min="0" max="26" value="0" onchange="renderAll()">
+          <label>MIN SCORE:</label>
+          <input type="number" id="min-score" min="0" max="100" value="0" onchange="renderAll()">
+          <button class="btn-sm" onclick="exportCSV()">↓ CSV</button>
+          <span class="showing" id="showing"></span>
+        </div>
+        <div class="section">
+          <div class="section-head">
+            <div><h2>Signal Dashboard</h2><p>All selected industries · Ranked by conviction score</p></div>
+          </div>
+          <div id="table-wrap"><div class="empty"><div class="empty-icon">📡</div><h3>Select industries and scan</h3><p>Use the industry browser on the left to choose which sectors to scan, then click <strong>Scan Selected Industries</strong>.</p></div></div>
+          <div class="scan-log" id="scan-log">Waiting…</div>
+        </div>
+      </div>
+
+      <!-- BUY -->
+      <div class="tab-panel" id="panel-buy">
+        <div class="section">
+          <div class="section-head"><div><h2>Buy Opportunities</h2><p>Sorted by conviction score — highest first</p></div></div>
+          <div id="buy-wrap"><div class="empty"><div class="empty-icon">📉</div><h3>No buy signals yet</h3><p>Run a scan to find opportunities.</p></div></div>
+        </div>
+      </div>
+
+      <!-- SELL -->
+      <div class="tab-panel" id="panel-sell">
+        <div class="section">
+          <div class="section-head"><div><h2>Sell Signals</h2><p>Stocks that recovered ≥10% from buy-trigger price</p></div></div>
+          <div id="sell-wrap"><div class="empty"><div class="empty-icon">📈</div><h3>No sell signals yet</h3><p>Sell signals appear once a stock recovers 10% from its low.</p></div></div>
+        </div>
+      </div>
+
+      <!-- SHORTLIST -->
+      <div class="tab-panel" id="panel-shortlist">
+        <div class="section">
+          <div class="section-head"><div><h2>Shortlist ⭐</h2><p>Stocks you've starred for priority tracking</p></div></div>
+          <div id="star-wrap"><div class="empty"><div class="empty-icon">⭐</div><h3>No starred stocks</h3><p>Click ☆ on any row to add it here.</p></div></div>
+        </div>
+      </div>
+
+      <!-- PERFORMANCE -->
+      <div class="tab-panel" id="panel-performance">
+        <div class="summary-row" style="margin-bottom:16px">
+          <div class="stat"><div class="stat-label">Total trades</div><div class="stat-value blue" id="p-trades">0</div><div class="stat-sub">completed cycles</div></div>
+          <div class="stat"><div class="stat-label">Avg gain/trade</div><div class="stat-value green" id="p-avg">0%</div><div class="stat-sub">per completed trade</div></div>
+          <div class="stat"><div class="stat-label">Best trade</div><div class="stat-value green" id="p-best">—</div><div class="stat-sub">single trade high</div></div>
+          <div class="stat"><div class="stat-label">Most traded</div><div class="stat-value" style="font-size:18px;padding-top:4px" id="p-most">—</div><div class="stat-sub">by trade count</div></div>
+          <div class="stat"><div class="stat-label">Active positions</div><div class="stat-value amber" id="p-active">0</div><div class="stat-sub">buys in progress</div></div>
+        </div>
+        <div class="section">
+          <div class="section-head"><div><h2>Per-Stock Trade Log</h2><p>Every completed buy→sell cycle · Repeats indefinitely on the same stock</p></div></div>
+          <div id="perf-wrap"></div>
+        </div>
+      </div>
+
+      <!-- CLAUDE'S PORTFOLIO -->
+      <div class="tab-panel" id="panel-claude">
+        <!-- Hero card -->
+        <div class="claude-hero">
+          <div class="ch-top">
+            <div>
+              <div class="ch-title">🤖 Claude's AI Portfolio</div>
+              <div class="ch-value" id="cp-total">$500,000</div>
+              <div class="ch-sub" id="cp-sub">Starting capital · Goal: $1,000,000 by Dec 31 2026</div>
+            </div>
+            <div class="ch-goal-block">
+              <div class="ch-goal-label">Goal Progress</div>
+              <div class="ch-goal-val" id="cp-pct">0.00%</div>
+              <div class="ch-days" id="cp-days">— days remaining</div>
+            </div>
+          </div>
+          <div class="goal-bar-wrap">
+            <div class="goal-bar-label">
+              <span>$500K start</span>
+              <span id="cp-bar-mid"></span>
+              <span>$1M goal</span>
+            </div>
+            <div class="goal-bar-track"><div class="goal-bar-fill" id="cp-bar" style="width:0%"></div></div>
+          </div>
+          <div class="ch-stats">
+            <div class="ch-stat"><div class="ch-stat-label">Cash</div><div class="ch-stat-val" id="cp-cash">$500,000</div></div>
+            <div class="ch-stat"><div class="ch-stat-label">Invested</div><div class="ch-stat-val" id="cp-inv">$0</div></div>
+            <div class="ch-stat"><div class="ch-stat-label">Realized P&amp;L</div><div class="ch-stat-val pos" id="cp-pnl">$0</div></div>
+            <div class="ch-stat"><div class="ch-stat-label">Trades Done</div><div class="ch-stat-val" id="cp-trades">0</div></div>
+          </div>
+        </div>
+
+        <div class="claude-sections">
+          <!-- Open positions -->
+          <div class="claude-section">
+            <div class="claude-section-head">
+              <div><h3>Open Positions</h3><p>Auto-selected by conviction score · Max $20K per pick · Auto-exits on target or stop</p></div>
+              <span class="ai-badge">🤖 AI Managed</span>
+            </div>
+            <div id="cp-open-wrap"><div class="claude-empty">No open positions yet. Claude will auto-buy high-conviction signals ≥55 score when the next scan runs.</div></div>
+          </div>
+          <!-- Closed trades -->
+          <div class="claude-section">
+            <div class="claude-section-head">
+              <div><h3>Completed Trades</h3><p>All auto-executed buy→sell cycles</p></div>
+              <button class="btn-sm" onclick="resetClaudePortfolio()">↺ Reset Claude</button>
+            </div>
+            <div id="cp-closed-wrap"><div class="claude-empty">No completed trades yet.</div></div>
+          </div>
+          <!-- Activity log -->
+          <div class="claude-section">
+            <div class="claude-section-head">
+              <div><h3>Decision Log</h3><p>Every buy, sell, and skip decision with Claude's reasoning</p></div>
+            </div>
+            <div class="log-list" id="cp-log"><div class="claude-empty">Claude's trade decisions will appear here.</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PORTFOLIO -->
+      <div class="tab-panel" id="panel-portfolio">
+        <div class="port-summary">
+          <div class="port-stat ps-total"><div class="port-stat-label">Total Value</div><div class="port-stat-value blue" id="pt-total">$500,000</div><div class="port-stat-sub">portfolio worth</div></div>
+          <div class="port-stat ps-cash"><div class="port-stat-label">Cash Available</div><div class="port-stat-value" style="color:#7c3aed" id="pt-cash">$500,000</div><div class="port-stat-sub">ready to deploy</div></div>
+          <div class="port-stat ps-inv"><div class="port-stat-label">Invested</div><div class="port-stat-value amber" id="pt-inv">$0</div><div class="port-stat-sub">in open positions</div></div>
+          <div class="port-stat ps-pnl"><div class="port-stat-label">Total P&amp;L</div><div class="port-stat-value green" id="pt-pnl">$0</div><div class="port-stat-sub">realized gains</div></div>
+          <div class="port-stat ps-ret"><div class="port-stat-label">Return</div><div class="port-stat-value" style="color:#0891b2" id="pt-ret">0.00%</div><div class="port-stat-sub">vs initial $500K</div></div>
+        </div>
+        <div class="port-sections">
+          <div class="port-section">
+            <div class="port-section-head">
+              <div><h3>Open Positions</h3><p>Active simulated trades — click Exit to close at current price</p></div>
+              <button class="btn-sm" onclick="resetPortfolio()">↺ Reset to $500K</button>
+            </div>
+            <div id="port-open-wrap"><div class="port-empty">No open positions. Click <strong>Simulate Buy</strong> on any buy signal to enter a trade.</div></div>
+          </div>
+          <div class="port-section">
+            <div class="port-section-head">
+              <div><h3>Closed Trades</h3><p>Completed buy→sell cycles with realized P&amp;L</p></div>
+            </div>
+            <div id="port-closed-wrap"><div class="port-empty">No closed trades yet.</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- WEEKLY MONITOR -->
+      <div class="tab-panel" id="panel-weekly">
+        <div class="wm-actions">
+          <button class="btn-sm" id="wm-btn" onclick="loadWeeklyAll()">📅 Load Weekly Data for All Scanned Stocks</button>
+          <span class="wm-progress" id="wm-progress"></span>
+          <label style="font-size:11px;font-weight:700;color:#9097a8">DIP ALERT THRESHOLD:</label>
+          <input type="number" id="dip-threshold" min="1" max="15" value="3" style="width:52px;border:1px solid #e0e4ec;border-radius:6px;padding:4px 7px;font-size:13px;outline:none" onchange="renderWeekly()">
+          <span style="font-size:11px;color:#9097a8">% weekly drop</span>
+        </div>
+        <div class="wm-section">
+          <div class="wm-section-head"><div><h3>Industry Heat Map</h3><p>Average weekly performance by industry — click any tile to filter the table below</p></div></div>
+          <div style="padding:14px"><div class="heatmap-grid" id="heatmap"></div></div>
+        </div>
+        <div class="wm-section">
+          <div class="wm-section-head">
+            <div><h3>Weekly Performance Table</h3><p>8-week sparkline · Week-over-week change · Distance from buy zone</p></div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <label style="font-size:11px;color:#9097a8">FILTER:</label>
+              <button class="btn-sm" id="wm-filter-all" onclick="setWmFilter('all',this)" style="background:#0d1b2a;color:#fff;border-color:#0d1b2a">All</button>
+              <button class="btn-sm" id="wm-filter-dip" onclick="setWmFilter('dip',this)">Dip alerts only</button>
+            </div>
+          </div>
+          <div id="weekly-table-wrap"><div class="empty" style="padding:30px"><p>Click <strong>Load Weekly Data</strong> above to populate this view.</p></div></div>
+        </div>
+      </div>
+
+      <!-- HISTORY -->
+      <div class="tab-panel" id="panel-history">
+        <div class="section">
+          <div class="section-head">
+            <div><h2>Signal History</h2><p>All buy and sell signals recorded across sessions</p></div>
+            <button class="btn-sm" onclick="clearHistory()">Clear</button>
+          </div>
+          <div id="history-wrap"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toasts"></div>
+
+<!-- BUY MODAL -->
+<div class="modal-overlay" id="buy-modal" style="display:none" onclick="if(event.target===this)closeBuyModal()">
+  <div class="modal">
+    <div class="modal-title" id="bm-title">Simulate Buy</div>
+    <div class="modal-sub" id="bm-sub">Enter position size from your available cash</div>
+    <div class="modal-price-row">
+      <div><div class="modal-price-label">Current Price</div><div class="modal-price-val" id="bm-price">—</div></div>
+      <div style="text-align:right"><div class="modal-price-label">Cash Available</div><div class="modal-price-val" style="color:#7c3aed" id="bm-cash">—</div></div>
+    </div>
+    <div class="modal-field">
+      <label>Dollar Amount to Invest ($)</label>
+      <input type="number" id="bm-amount" placeholder="e.g. 25000" oninput="updateModalDerived()">
+      <div class="modal-cash-warn" id="bm-warn">⚠ Exceeds available cash</div>
+    </div>
+    <div class="modal-derived" id="bm-derived">Enter an amount to see position details.</div>
+    <div style="display:flex;gap:8px;margin-bottom:14px">
+      <button class="btn-xs ghost" onclick="setModalPct(0.05)">5%</button>
+      <button class="btn-xs ghost" onclick="setModalPct(0.10)">10%</button>
+      <button class="btn-xs ghost" onclick="setModalPct(0.15)">15%</button>
+      <button class="btn-xs ghost" onclick="setModalPct(0.20)">20%</button>
+      <button class="btn-xs ghost" onclick="setModalPct(0.25)">25%</button>
+    </div>
+    <div class="modal-actions">
+      <button class="modal-btn-cancel" onclick="closeBuyModal()">Cancel</button>
+      <button class="modal-btn-confirm" id="bm-confirm" onclick="confirmBuy()">▼ Simulate Buy</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════════════════════════════
+   STOCK DATABASE  — sector → industry → stocks
+   No artificial limit. Add any stock to any industry.
+══════════════════════════════════════════════════════ */
+const DB = {
+  "Information Technology": {
+    "Semiconductors": ["NVDA","AMD","INTC","QCOM","TXN","AVGO","MU","AMAT","LRCX","KLAC","MRVL","ON","SWKS","MCHP","ADI","NXPI","STM","TSM","ASML","WOLF","MPWR","ENTG"],
+    "Software — Infrastructure": ["MSFT","ORCL","NOW","PANW","CRWD","FTNT","OKTA","ZS","DDOG","SNOW","MDB","SPLK","ESTC","NET","FSLY"],
+    "Software — Application": ["ADBE","CRM","INTU","WDAY","HUBS","VEEV","PAYC","SMAR","COUP","TYL","MANH","PCTY","APPF","JAMF"],
+    "IT Services & Consulting": ["ACN","IBM","CTSH","EPAM","GLOB","INFY","WIT","LDOS","SAIC","CACI","EXLS","KFRC"],
+    "Internet & E-Commerce": ["GOOGL","META","AMZN","EBAY","ETSY","W","SHOP","WISH","POSHM","TEMU"],
+    "Hardware & Networking": ["AAPL","CSCO","HPQ","HPE","DELL","STX","WDC","NTAP","JNPR","FFIV","PSTG","NTNX"],
+    "Electronic Components": ["TE","APH","GLW","FLEX","JBL","PLXS","BEL"],
+  },
+  "Health Care": {
+    "Pharmaceuticals": ["JNJ","PFE","MRK","BMY","LLY","ABBV","AZN","GSK","NVO","SNY","TAK","PRGO","JAZZ","VTRS","ENDP"],
+    "Biotechnology": ["AMGN","GILD","BIIB","REGN","VRTX","MRNA","BNTX","SGEN","ALNY","BMRN","INCY","EXEL","RARE","FOLD","ARWR"],
+    "Health Care Equipment": ["ABT","MDT","BSX","SYK","ISRG","ZBH","HOLX","DXCM","PODD","NVCR","SWAV","IRTC","ATRC","INSP"],
+    "Health Care Supplies": ["BDX","BAX","MTD","WAT","HSIC","OMCL","NEOG","TMDX"],
+    "Managed Care & Insurers": ["UNH","CVS","CI","HUM","ELV","CNC","MOH","WCG"],
+    "Health Care Distributors": ["MCK","CAH","ABC"],
+    "Life Sciences Tools": ["TMO","DHR","A","BIO","ILMN","PKI","CRL","MEDP","IQVIA","LH","DGX","NTRA"],
+    "Hospitals & Facilities": ["HCA","THC","UHS","ENSG","AMED","ACAD","CHE"],
+  },
+  "Financials": {
+    "Large Cap Banks": ["JPM","BAC","WFC","C","USB","TFC","PNC","KEY","RF","CFG","HBAN","ZION","CMA","MTB"],
+    "Investment Banking": ["GS","MS","LAZ","EVR","MC","PJT","HLI"],
+    "Capital Markets": ["BLK","SCHW","AMP","RJF","SF","LPLA","VIRT","MKTX"],
+    "Insurance — Property": ["BRK.B","CB","TRV","AIG","ALL","PGR","HIG","WRB","MKL","RNR","AFG"],
+    "Insurance — Life": ["MET","PRU","LNC","GL","FG","RGA","UNM","CNO"],
+    "Consumer Finance": ["AXP","COF","DFS","SYF","OMF","ALLY","CACC","ENVA","WRLD"],
+    "Payments & Fintech": ["V","MA","PYPL","FIS","FI","GPN","JKHY","FOUR","PAYO","XP","STNE","NU","SOFI","AFRM"],
+    "REITs — Office": ["VNO","SLG","BXP","CXP","PDM","ESRT","EOP","PGRE"],
+    "REITs — Retail": ["SPG","MAC","SKT","KIM","REG","BRX","SITE","ADC","NNN","ROIC"],
+    "REITs — Industrial": ["PLD","EGP","FR","REXR","STAG","TRNO","LXP"],
+    "REITs — Residential": ["EQR","AVB","ESS","MAA","CPT","UDR","NMI","INVH","AMH"],
+    "REITs — Diversified": ["AMT","CCI","SBAC","O","WPC","VICI","GLPI","IIPR","COLD"],
+    "REITs — Healthcare": ["WELL","VTR","PEAK","OHI","LTC","NHI","CTRE"],
+  },
+  "Consumer Discretionary": {
+    "Auto Manufacturers": ["TSLA","GM","F","RIVN","LCID","STLA","HMC","TM","NIO","LI","XPEV"],
+    "Auto Parts": ["APTV","BWA","DAN","LEA","MGA","TEN","ALV","FOX","GNTX","THRM","MODV"],
+    "Hotels & Resorts": ["MAR","HLT","H","IHG","RCL","CCL","NCLH","VAC","TNL","PLYA","SVC"],
+    "Restaurants": ["MCD","SBUX","CMG","YUM","QSR","DPZ","WING","TXRH","DINE","FAT","JACK","RRGB"],
+    "Specialty Retail": ["HD","LOW","TSCO","AZO","ORLY","AN","KMX","CVNA","SCI","ABG","LAD"],
+    "Apparel & Footwear": ["NKE","PVH","RL","TPR","CPRI","SKX","CROX","DECK","ONON","UAA","LULU","VFC"],
+    "Department Stores": ["TGT","WMT","COST","BJ","TJX","ROST","BURL","OLLI","FIVE","DG","DLTR"],
+    "E-commerce & Marketplaces": ["AMZN","ETSY","EBAY","W","RH","ZG","EXPE","BKNG","TRIP","ABNB","UBER","LYFT"],
+    "Leisure & Entertainment": ["DIS","LYV","PARA","NFLX","WBD","FOXA","AMC","CNK","IMAX","MMYT"],
+    "Gaming": ["DKNG","MGM","LVS","WYNN","CZR","PENN","MCRI","MLCO","EVRI"],
+  },
+  "Communication Services": {
+    "Telecom — US": ["T","VZ","TMUS","LUMN","SHEN","USM","TDS","ATUS","CABO"],
+    "Media & Broadcasting": ["DIS","PARA","WBD","FOXA","NWSA","NYT","GCI","SGRY","IPG","OMC","WPP","PUBM"],
+    "Interactive Media": ["GOOGL","META","SNAP","PINS","TWTR","RBLX","MTCH","BMBL","ZM","TALK"],
+    "Telecom — International": ["VOD","TEF","BCE","TU","ORAN","CHA","CHU","CHT"],
+  },
+  "Industrials": {
+    "Aerospace & Defense": ["LMT","RTX","NOC","GD","BA","HII","L3H","TDG","HEI","KTOS","AVAV","MRCY","DRS","VEC"],
+    "Airlines": ["DAL","UAL","AAL","LUV","ALK","SAVE","HA","JBLU","SKYW","MESA"],
+    "Air Freight & Logistics": ["UPS","FDX","EXPD","CHRW","XPO","SAIA","ODFL","WERN","KNX","JBHT","HUBG"],
+    "Machinery — Industrial": ["CAT","DE","ITW","EMR","ETN","PH","ROK","AME","ROP","GNRC","XYL","IEX","RXO","WTS"],
+    "Electrical Equipment": ["GE","HON","MMM","ABB","ROPER","CARR","OTIS","JCI","TRMB","FELE","HUBB","AOS"],
+    "Construction & Engineering": ["PWR","MTZ","PRIM","FIX","IBP","APG","NVEE","GVA","EME","STRL"],
+    "Waste Management": ["WM","RSG","CWST","SRCL","US"],
+    "Staffing & Employment": ["MAN","RHI","KELYA","KFRC","TBI","HIRE","AMN","CCRN"],
+    "Professional Services": ["ACN","VRSK","MCO","SPGI","ICE","CME","CBRE","JLL","CSGP"],
+  },
+  "Consumer Staples": {
+    "Food & Beverages": ["PEP","KO","MNST","KDP","STZ","BUD","SAM","FIZZ","COKE","CELH","NBEV"],
+    "Food Products": ["GIS","K","CPB","SJM","HRL","MKC","CAG","THS","POST","DNKN","FRPT","ANDE"],
+    "Tobacco": ["PM","MO","BTI","LO","VGR"],
+    "Household Products": ["PG","CL","CHD","ENR","SPB","CLOROX","PRESTIGE","EDGEWELL"],
+    "Personal Care": ["EL","UL","RCII","REV","ELOS","NWLI"],
+    "Retail — Food": ["WMT","KR","SFM","WINN","GO","SVU"],
+    "Distributors & Wholesale": ["SYY","US","PFGC","CHEF","UNFI"],
+  },
+  "Energy": {
+    "Oil & Gas — Majors": ["XOM","CVX","COP","EOG","PXD","DVN","APA","MRO","OXY","HES","MUR"],
+    "Oil & Gas — Refining": ["PSX","VLO","MPC","DK","PARR","CVRR","CALUMET"],
+    "Oil Services": ["SLB","HAL","BKR","NOV","OIS","LBRT","PTEN","PUMP","RES","ACDC","NCSM"],
+    "Oil & Gas — Midstream": ["ET","EPD","MMP","KMI","WES","OKE","TRGP","AM","CEQP","SMLP"],
+    "LNG & Clean Energy": ["LNG","CLNE","RUN","FSLR","ENPH","SEDG","ARRY","BE","PLUG","BLDP","ITRI"],
+  },
+  "Utilities": {
+    "Electric Utilities": ["NEE","D","DUK","SO","AEP","EXC","PCG","XEL","ES","PEG","ED","ETR","FE","EIX","DTE","PPL","WEC","AEE","CMS","LNT","EVRG","OGE"],
+    "Gas Utilities": ["SRE","NI","NJR","SW","UGI","SPH","NWE","OGS","RGCO"],
+    "Water Utilities": ["AWK","WTRG","CWT","MSEX","YORW","ARTNA","CCTP"],
+    "Multi-Utilities": ["PNW","IDA","AVA","POR","CLECO","HE"],
+  },
+  "Materials": {
+    "Chemicals": ["LIN","APD","ECL","SHW","PPG","RPM","ALB","CC","HUN","OLN","EMN","FMC","CE","MOS","CF","NTR","SMG","ICL"],
+    "Mining — Gold & Silver": ["NEM","AEM","AU","GOLD","KGC","AGI","EXK","HL","CDE","PAAS","WPM","FNV","SAND"],
+    "Mining — Copper & Diversified": ["FCX","RIO","BHP","VALE","SCCO","TECK","AA","CENX","CSTM","AMR"],
+    "Steel & Metals": ["NUE","STLD","CLF","CMC","RS","X","MT","TS","GGB","PKX"],
+    "Paper & Packaging": ["IP","PKG","SEE","SON","SLGN","GPK","CCK","OI","BERY","AMCR","ATR"],
+    "Construction Materials": ["MLM","VMC","EXP","SUM","USCR","EAGLE","CRH","FYBR"],
+  },
+  "Real Estate (Non-REIT)": {
+    "Homebuilders": ["DHI","LEN","PHM","TOL","NVR","MDC","TMHC","LGIH","CCS","SKY","CVCO","MHO"],
+    "Real Estate Services": ["CBRE","JLL","CSGP","OPEN","Z","RDFN","FPH","MMI","WD","IRM"],
+  },
+};
+
+/* ══════════════════════════════════════════════════════
+   BUILD FLAT STOCK LIST
+══════════════════════════════════════════════════════ */
+const STOCK_MAP = {}; // sym → {s, n, sector, industry}
+Object.entries(DB).forEach(([sector, industries]) => {
+  Object.entries(industries).forEach(([industry, syms]) => {
+    syms.forEach(s => {
+      if (!STOCK_MAP[s]) STOCK_MAP[s] = { s, n: s, sector, industry };
+    });
+  });
+});
+
+/* ══════════════════════════════════════════════════════
+   STATE
+══════════════════════════════════════════════════════ */
+const STORAGE = 'atl_v5';
+
+// Configurable thresholds — read from UI inputs
+function getBuyThr()  { return (parseFloat(document.getElementById('buy-thr')?.value)  || 10) / 100; }
+function getSellThr() { return (parseFloat(document.getElementById('sell-thr')?.value) || 7)  / 100; }
+
+let results = {}, history = [], starred = new Set(), stockTrades = {};
+let selectedIndustries = new Set();
+let activeSigs = new Set(['buy','sell','watch']);
+let sortCol = 'score', sortDir = -1, scanning = false;
+const PORT_INITIAL = 500000;
+let portfolio = { cash: PORT_INITIAL, positions: {}, closed: [], totalPnL: 0 };
+let _modalSym = null;
+
+// ── Claude's autonomous portfolio ──
+const CLAUDE_INITIAL     = 500000;
+const CLAUDE_GOAL        = 1000000;
+const CLAUDE_GOAL_DATE   = '2026-12-31';
+const CLAUDE_MAX_PER_PICK = 20000;
+const CLAUDE_MIN_SCORE   = 55;
+let claudePort = { cash: CLAUDE_INITIAL, positions: {}, closed: [], totalPnL: 0, log: [] };
+
+function loadStorage() {
+  try {
+    const d = JSON.parse(localStorage.getItem(STORAGE)||'{}');
+    results      = d.results     || {};
+    history      = d.history     || [];
+    starred      = new Set(d.starred || []);
+    stockTrades  = d.stockTrades || {};
+    portfolio    = d.portfolio   || { cash: PORT_INITIAL, positions: {}, closed: [], totalPnL: 0 };
+    claudePort   = d.claudePort  || { cash: CLAUDE_INITIAL, positions: {}, closed: [], totalPnL: 0, log: [] };
+    selectedIndustries = new Set(d.selectedInds || []);
+    if (d.apiKey) document.getElementById('api-key').value = d.apiKey;
+    if (d.buyThr  && document.getElementById('buy-thr'))  document.getElementById('buy-thr').value  = d.buyThr;
+    if (d.sellThr && document.getElementById('sell-thr')) document.getElementById('sell-thr').value = d.sellThr;
+  } catch(e) {}
+}
+function saveStorage() {
+  try {
+    localStorage.setItem(STORAGE, JSON.stringify({
+      apiKey: getKey(), results, history, stockTrades, portfolio, claudePort,
+      starred: [...starred], selectedInds: [...selectedIndustries],
+      buyThr: document.getElementById('buy-thr')?.value,
+      sellThr: document.getElementById('sell-thr')?.value,
+    }));
+  } catch(e) {}
+}
+function getKey() { return document.getElementById('api-key').value.trim(); }
+
+/* ══════════════════════════════════════════════════════
+   SIDEBAR
+══════════════════════════════════════════════════════ */
+function renderSidebar() {
+  const q = (document.getElementById('ind-search').value||'').toLowerCase();
+  const wrap = document.getElementById('sector-list');
+  let html = '';
+
+  Object.entries(DB).forEach(([sector, industries]) => {
+    const indEntries = Object.entries(industries).filter(([ind]) => !q || ind.toLowerCase().includes(q) || sector.toLowerCase().includes(q));
+    if (!indEntries.length) return;
+    const totalStocks = indEntries.reduce((a,[,syms])=>a+syms.length,0);
+    const selectedCount = indEntries.filter(([ind])=>selectedIndustries.has(ind)).length;
+    html += `<div class="sector-group">
+      <div class="sector-header" onclick="toggleSector('${esc(sector)}')">
+        <span class="sector-name">${sector}</span>
+        <span style="display:flex;align-items:center;gap:8px">
+          <span class="sector-count">${totalStocks} stocks</span>
+          <span class="sector-toggle">${selectedCount}/${indEntries.length}</span>
+        </span>
+      </div>`;
+    indEntries.forEach(([ind, syms]) => {
+      const sel = selectedIndustries.has(ind);
+      html += `<div class="industry-item ${sel?'selected':''}" onclick="toggleIndustry('${esc(ind)}')">
+        <div class="ind-check ${sel?'checked':''}"></div>
+        <span class="ind-name">${ind}</span>
+        <span class="ind-count">${syms.length}</span>
+      </div>`;
+    });
+    html += `</div>`;
+  });
+
+  wrap.innerHTML = html;
+  updateSelSummary();
+}
+
+function esc(s) { return s.replace(/'/g, "\\'"); }
+
+function toggleIndustry(ind) {
+  if (selectedIndustries.has(ind)) selectedIndustries.delete(ind);
+  else selectedIndustries.add(ind);
+  renderSidebar();
+  updateScope();
+}
+
+function toggleSector(sector) {
+  const inds = Object.keys(DB[sector]||{});
+  const allSel = inds.every(i=>selectedIndustries.has(i));
+  inds.forEach(i => allSel ? selectedIndustries.delete(i) : selectedIndustries.add(i));
+  renderSidebar();
+  updateScope();
+}
+
+function selectAll() {
+  Object.values(DB).forEach(inds => Object.keys(inds).forEach(i=>selectedIndustries.add(i)));
+  renderSidebar(); updateScope();
+}
+function clearAll() {
+  selectedIndustries.clear();
+  renderSidebar(); updateScope();
+}
+function selectOnlyBuyIndustries() {
+  selectedIndustries.clear();
+  Object.values(results).filter(r=>r.signal==='buy').forEach(r=>{
+    if (r.industry) selectedIndustries.add(r.industry);
+  });
+  renderSidebar(); updateScope();
+}
+
+function updateSelSummary() {
+  const stocks = getScopeStocks();
+  document.getElementById('sel-summary').innerHTML = `<strong>${selectedIndustries.size}</strong> industries · <strong>${stocks.length}</strong> stocks in scope`;
+  document.getElementById('s-scope').textContent = stocks.length;
+}
+
+function updateScope() {
+  updateSelSummary();
+}
+
+function getScopeStocks() {
+  const out = [];
+  Object.entries(DB).forEach(([sector, industries]) => {
+    Object.entries(industries).forEach(([ind, syms]) => {
+      if (selectedIndustries.has(ind)) {
+        syms.forEach(s => out.push(STOCK_MAP[s] || { s, n: s, sector, industry: ind }));
+      }
+    });
+  });
+  return out;
+}
+
+/* ══════════════════════════════════════════════════════
+   SCAN
+══════════════════════════════════════════════════════ */
+async function startScan() {
+  const key = getKey();
+  if (!key) { toast('API key required','Enter your free Finnhub key.','info'); return; }
+  const stocks = getScopeStocks();
+  if (!stocks.length) { toast('No industries selected','Check at least one industry in the browser.','info'); return; }
+  if (scanning) return;
+
+  scanning = true;
+  setDot('scanning','Scanning…');
+  const btn = document.getElementById('scan-btn');
+  btn.disabled = true; btn.textContent = `⟳ Scanning ${stocks.length} stocks…`;
+  document.getElementById('prog').style.width = '0';
+
+  const total = stocks.length;
+  let done = 0;
+  const CHUNK = 4;
+  for (let i = 0; i < stocks.length; i += CHUNK) {
+    const chunk = stocks.slice(i, i+CHUNK);
+    await Promise.all(chunk.map(item => fetchStock(item, key)));
+    done += chunk.length;
+    document.getElementById('prog').style.width = (done/total*78).toFixed(0)+'%';
+    document.getElementById('s-scanned').textContent = done;
+    document.getElementById('scan-log').textContent = `Scanning ${done}/${total} — ${chunk.map(c=>c.s).join(', ')}`;
+    updateSummaryCards(); renderAll();
+    if (i+CHUNK < stocks.length) await sleep(300);
+  }
+
+  // Deep-fetch buy + sell signals (full ATR/MA analysis overrides Fibonacci baseline)
+  const buys = Object.values(results).filter(r=>(r.signal==='buy'||r.signal==='sell') && stocks.some(s=>s.s===r.symbol));
+  document.getElementById('scan-log').textContent = `Fetching weekly data + analyst targets for ${buys.length} buy/sell signals…`;
+  for (let i=0; i<buys.length; i++) {
+    const r = buys[i];
+    await Promise.all([fetchWeekly(r.symbol, key), fetchAnalyst(r.symbol, key), fetchDailyAnalysis(r.symbol, key)]);
+    if (results[r.symbol]) results[r.symbol].strikeData = computeStrikePrices(results[r.symbol]);
+    await fetchNews(r.symbol, key);
+    document.getElementById('prog').style.width = (78 + (i+1)/buys.length*22).toFixed(0)+'%';
+    renderAll();
+    await sleep(220);
+  }
+
+  // Analyst enrichment pass — fetch analyst data for all stocks that don't have it yet
+  const needsAnalyst = stocks.filter(s => {
+    const r = results[s.s];
+    return r && r.analystRec == null;
+  });
+  document.getElementById('scan-log').textContent = `Fetching analyst ratings for ${needsAnalyst.length} remaining stocks…`;
+  const A_CHUNK = 4;
+  for (let i = 0; i < needsAnalyst.length; i += A_CHUNK) {
+    const chunk = needsAnalyst.slice(i, i + A_CHUNK);
+    await Promise.all(chunk.map(s => fetchAnalyst(s.s, key)));
+    document.getElementById('prog').style.width = (85 + (i + A_CHUNK) / needsAnalyst.length * 15).toFixed(0) + '%';
+    if (i + A_CHUNK < needsAnalyst.length) await sleep(350);
+  }
+  renderAll();
+
+  scanning = false;
+  btn.disabled = false; btn.textContent = '▶ Scan Selected Industries';
+  setDot('live','Live');
+  document.getElementById('scan-log').textContent = `Scan complete — ${done} stocks · ${buys.length} buy signals deep-analyzed · analyst ratings loaded · ${new Date().toLocaleTimeString()}`;
+  document.getElementById('prog').style.width = '100%';
+  setTimeout(()=>document.getElementById('prog').style.width='0', 700);
+  updateSummaryCards(); renderAll(); saveStorage();
+}
+
+async function fetchStock(item, key) {
+  const sym = item.s;
+  try {
+    const [qRes, mRes] = await Promise.all([
+      fetch(`https://finnhub.io/api/v1/quote?symbol=${sym}&token=${key}`),
+      fetch(`https://finnhub.io/api/v1/stock/metric?symbol=${sym}&metric=all&token=${key}`)
+    ]);
+    const q = await qRes.json(), m = await mRes.json();
+    if (!q.c || q.c <= 0) return;
+
+    const price  = q.c;
+    const high52 = m.metric?.['52WeekHigh'] || null;
+    const low52  = m.metric?.['52WeekLow']  || null;
+    const prev   = results[sym] || {};
+
+    // Rolling local high: updated from weekly candles when available,
+    // otherwise use the previous rolling high or the 52-week high as seed.
+    // After a completed sell trade it resets to the post-sell price so the
+    // next cycle starts fresh from a new local high.
+    const rollingHigh = prev.rollingHigh || high52 || price;
+    const dropFromHigh = (rollingHigh - price) / rollingHigh;
+
+    const DROP_THR  = getBuyThr();
+    const SELL_THR  = getSellThr();
+
+    let signal         = 'watch';
+    let buyPrice       = prev.buyPrice       || null;
+    let buyTriggeredAt = prev.buyTriggeredAt || null;
+    let tradeCount     = prev.tradeCount     || 0;
+
+    // ── BUY trigger ──
+    if (dropFromHigh >= DROP_THR) {
+      signal = 'buy';
+      if (!buyPrice) {
+        buyPrice       = price;
+        buyTriggeredAt = new Date().toISOString();
+        if (prev.signal !== 'buy') {
+          const sellTarget = (price * (1 + SELL_THR)).toFixed(2);
+          pushNotif(`▼ BUY #${tradeCount+1}: ${sym}`, `Down ${(dropFromHigh*100).toFixed(1)}% · Buy $${price.toFixed(2)} → Sell $${sellTarget}`);
+          toast(`▼ BUY #${tradeCount+1}: ${sym}`, `Down ${(dropFromHigh*100).toFixed(1)}% from local high $${rollingHigh.toFixed(2)} · Target sell $${sellTarget}`, 'buy');
+          addHistory(sym, 'buy', price, prev.score||0, `Trade #${tradeCount+1} · −${(dropFromHigh*100).toFixed(1)}% from local high $${rollingHigh.toFixed(2)}`);
+        }
+      }
+    }
+
+    // ── SELL trigger: gained SELL_THR% from buy price ──
+    if (signal === 'buy' && buyPrice) {
+      const gainPct = (price - buyPrice) / buyPrice;
+      if (gainPct >= SELL_THR) {
+        tradeCount++;
+        const gainDollars = price - buyPrice;
+        const gainPctFmt  = (gainPct * 100).toFixed(2);
+
+        // Record completed trade
+        if (!stockTrades[sym]) stockTrades[sym] = [];
+        stockTrades[sym].push({
+          n:        tradeCount,
+          buyPrice: buyPrice,
+          buyDate:  buyTriggeredAt,
+          sellPrice: price,
+          sellDate:  new Date().toISOString(),
+          gainPct:   gainPct * 100,
+          gainDollars,
+        });
+
+        pushNotif(`▲ SELL #${tradeCount}: ${sym}`, `+${gainPctFmt}% · $${buyPrice.toFixed(2)} → $${price.toFixed(2)}`);
+        toast(`▲ SELL #${tradeCount}: ${sym}`, `+${gainPctFmt}% gain · $${buyPrice.toFixed(2)} → $${price.toFixed(2)} · Trade #${tradeCount} complete`, 'sell');
+        addHistory(sym, 'sell', price, prev.score||0, `Trade #${tradeCount} complete · +${gainPctFmt}% ($${gainDollars.toFixed(2)}/share)`);
+
+        // Reset for next cycle — new local high = current price
+        signal         = 'watch';
+        buyPrice       = null;
+        buyTriggeredAt = null;
+      }
+    }
+
+    if (signal !== 'buy') { buyPrice = null; buyTriggeredAt = null; }
+
+    // Update rolling high: if no buy is active, track rising price as new local high
+    const newRollingHigh = (!buyPrice && price > rollingHigh) ? price : rollingHigh;
+
+    results[sym] = {
+      ...prev,
+      symbol: sym, name: item.n||sym, sector: item.sector, industry: item.industry,
+      price, change: q.d, changePct: q.dp, high52, low52,
+      rollingHigh: newRollingHigh,
+      dropFromHigh,
+      signal, buyPrice, buyTriggeredAt, tradeCount,
+      updated: new Date().toISOString(),
+    };
+
+    // ── AUTO-EXECUTE user portfolio position if target or stop is hit ──
+    checkPortfolioAutoTrigger(sym, price);
+    results[sym].score = calcScore(results[sym]);
+    // ── Compute baseline strike prices for all stocks (Fibonacci levels from 52wk range) ──
+    // Buy signals will get overridden with full ATR/MA analysis in the deep-fetch phase
+    if (!results[sym].strikeData) {
+      results[sym].strikeData = computeStrikePrices(results[sym]);
+    }
+
+    // ── Claude's autonomous trading logic ──
+    checkClaudeAutoTrigger(sym, price, signal, prev.signal);
+  } catch(e) {}
+}
+
+async function fetchWeekly(sym, key) {
+  try {
+    const to=Math.floor(Date.now()/1000), from=to-30*7*86400;
+    const res = await fetch(`https://finnhub.io/api/v1/stock/candle?symbol=${sym}&resolution=W&from=${from}&to=${to}&token=${key}`);
+    const d = await res.json();
+    if (!d||d.s!=='ok'||!d.c||d.c.length<3) return;
+    const closes=d.c, highs=d.h||[], vols=d.v||[];
+
+    // Rolling local high = highest close (or weekly high) over last 6 weeks
+    // This is what buy signals compare against — resets naturally as price rises
+    const recentHighs = highs.length ? highs.slice(-6) : closes.slice(-6);
+    const rollingHighFromCandles = Math.max(...recentHighs);
+
+    let weeks=0;
+    for (let i=closes.length-1;i>0;i--) { if(closes[i]<closes[i-1])weeks++; else break; }
+    const rsi=calcRSI(closes,14);
+    let volRatio=null;
+    if (vols.length>=4) {
+      const avgVol=vols.slice(-8,-2).reduce((a,b)=>a+b,0)/Math.max(1,vols.slice(-8,-2).length);
+      const recVol=(vols[vols.length-1]+(vols[vols.length-2]||0))/2;
+      volRatio=avgVol>0?recVol/avgVol:null;
+    }
+    if (results[sym]) {
+      // Only update rollingHigh if no active buy trade (don't move the goalposts mid-trade)
+      if (!results[sym].buyPrice) {
+        results[sym].rollingHigh = rollingHighFromCandles;
+      }
+      results[sym].weeksDropping=weeks;
+      results[sym].weeklyCloses=closes.slice(-8);
+      results[sym].rsi=rsi;
+      results[sym].volRatio=volRatio;
+      results[sym].score=calcScore(results[sym]);
+    }
+  } catch(e) {}
+}
+
+async function fetchAnalyst(sym, key) {
+  try {
+    const [tRes,rRes]=await Promise.all([
+      fetch(`https://finnhub.io/api/v1/stock/price-target?symbol=${sym}&token=${key}`),
+      fetch(`https://finnhub.io/api/v1/stock/recommendation?symbol=${sym}&token=${key}`)
+    ]);
+    const t=await tRes.json(), recs=await rRes.json();
+    if (!results[sym]) return;
+    results[sym].targetMean=t.targetMean||null; results[sym].targetHigh=t.targetHigh||null; results[sym].targetLow=t.targetLow||null;
+    const latest=Array.isArray(recs)&&recs[0];
+    if (latest) {
+      const sb=latest.strongBuy||0,b=latest.buy||0,h=latest.hold||0,s=latest.sell||0,ss=latest.strongSell||0;
+      const total=sb+b+h+s+ss;
+      let rec='hold';
+      if (total>0) { const sc=(sb*2+b*1+h*0+s*-1+ss*-2)/total; rec=sc>1?'strongBuy':sc>0.3?'buy':sc>-0.3?'hold':sc>-1?'sell':'strongSell'; }
+      results[sym].analystRec=rec; results[sym].analystCount=total;
+    }
+    results[sym].score=calcScore(results[sym]);
+  } catch(e) {}
+}
+
+async function fetchNews(sym, key) {
+  try {
+    const today=new Date(), from=new Date(today-7*86400000).toISOString().split('T')[0], to=today.toISOString().split('T')[0];
+    const res=await fetch(`https://finnhub.io/api/v1/company-news?symbol=${sym}&from=${from}&to=${to}&token=${key}`);
+    const news=await res.json();
+    if (results[sym]) results[sym].news=(news||[]).slice(0,3).map(n=>({h:n.headline,u:n.url,t:n.datetime,src:n.source}));
+  } catch(e) {}
+}
+
+/* CONVICTION SCORE */
+/* ══════════════════════════════════════════════════════
+   DAILY HISTORICAL ANALYSIS — fetches 200 days of OHLC
+   Computes: MA50, MA200, ATR, support clusters, Fib levels
+══════════════════════════════════════════════════════ */
+async function fetchDailyAnalysis(sym, key) {
+  try {
+    const to   = Math.floor(Date.now() / 1000);
+    const from = to - 260 * 86400; // ~1 year of trading days
+    const res  = await fetch(`https://finnhub.io/api/v1/stock/candle?symbol=${sym}&resolution=D&from=${from}&to=${to}&token=${key}`);
+    const d    = await res.json();
+    if (!d || d.s !== 'ok' || !d.c || d.c.length < 30) return;
+
+    const closes = d.c, highs = d.h, lows = d.l, vols = d.v || [];
+
+    // Moving averages
+    const ma50  = closes.length >= 50  ? avg(closes.slice(-50))  : null;
+    const ma200 = closes.length >= 200 ? avg(closes.slice(-200)) : null;
+
+    // Average True Range (14-day) — measures typical daily volatility
+    let atr = null;
+    if (closes.length >= 15) {
+      const trs = [];
+      for (let i = 1; i < closes.length; i++) {
+        trs.push(Math.max(highs[i]-lows[i], Math.abs(highs[i]-closes[i-1]), Math.abs(lows[i]-closes[i-1])));
+      }
+      atr = avg(trs.slice(-14));
+    }
+
+    // Support cluster analysis:
+    // Count how many daily closes fell within ±1% of each price level
+    // The levels with the most hits are support/resistance zones
+    const price = closes[closes.length - 1];
+    const buckets = {};
+    closes.forEach(c => {
+      const bucket = Math.round(c / (price * 0.01)) * (price * 0.01);
+      buckets[bucket] = (buckets[bucket] || 0) + 1;
+    });
+    const supportLevels = Object.entries(buckets)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6)
+      .map(([lvl, cnt]) => ({ price: parseFloat(lvl), count: cnt }))
+      .filter(s => s.price < price) // only below current price = support
+      .sort((a, b) => b.price - a.price); // highest first
+
+    // Volume-weighted average price (last 50 days)
+    let vwap50 = null;
+    if (vols.length >= 50) {
+      const slice50c = closes.slice(-50), slice50v = vols.slice(-50);
+      const totalVol = slice50v.reduce((a,b)=>a+b,0);
+      if (totalVol > 0) vwap50 = slice50c.reduce((s,c,i)=>s+c*slice50v[i],0) / totalVol;
+    }
+
+    if (results[sym]) {
+      results[sym].ma50         = ma50;
+      results[sym].ma200        = ma200;
+      results[sym].atr          = atr;
+      results[sym].supportLevels = supportLevels;
+      results[sym].vwap50       = vwap50;
+      results[sym].dailyCloses  = closes.slice(-60); // last 60 days
+      results[sym].strikeData   = computeStrikePrices(results[sym]);
+      results[sym].score        = calcScore(results[sym]);
+    }
+  } catch(e) {}
+}
+
+/* ══════════════════════════════════════════════════════
+   STRIKE PRICE ENGINE
+   Combines: Fibonacci, moving averages, support clusters,
+   RSI, ATR, analyst target → recommended buy + sell prices
+══════════════════════════════════════════════════════ */
+function computeStrikePrices(r) {
+  const H = r.high52, L = r.low52, P = r.price;
+  if (!H || !L || !P || H <= L) return null;
+
+  const range = H - L;
+
+  // ── Fibonacci retracement levels from 52-week range ──
+  const fib236 = H - range * 0.236;
+  const fib382 = H - range * 0.382;
+  const fib500 = H - range * 0.500;
+  const fib618 = H - range * 0.618;
+  const fib786 = H - range * 0.786;
+
+  // ── Candidate buy levels (sorted best→acceptable) ──
+  const candidates = [];
+
+  // 1. Strongest Fibonacci support (golden ratio)
+  candidates.push({ price: fib618, label: '61.8% Fibonacci retracement', weight: 3 });
+  candidates.push({ price: fib500, label: '50% Fibonacci retracement',   weight: 2 });
+  candidates.push({ price: fib382, label: '38.2% Fibonacci retracement', weight: 1 });
+
+  // 2. Moving average support — only if below current price
+  if (r.ma200 && r.ma200 < P) candidates.push({ price: r.ma200, label: '200-day MA support', weight: 3 });
+  if (r.ma50  && r.ma50  < P) candidates.push({ price: r.ma50,  label: '50-day MA support',  weight: 2 });
+  if (r.vwap50 && r.vwap50 < P) candidates.push({ price: r.vwap50, label: 'VWAP 50-day',     weight: 1 });
+
+  // 3. Historical support clusters (price where stock spent the most time)
+  (r.supportLevels || []).slice(0, 3).forEach((s, i) => {
+    candidates.push({ price: s.price, label: `Historical support (${s.count} days near $${s.price.toFixed(2)})`, weight: 3 - i });
+  });
+
+  // ── Score each candidate: higher weight + closer to Fib levels = better ──
+  const scored = candidates
+    .filter(c => c.price > 0 && c.price < P)
+    .map(c => {
+      let score = c.weight;
+      // Bonus if this level coincides with a Fibonacci level (within 2%)
+      [fib618, fib500, fib382].forEach(f => {
+        if (Math.abs(c.price - f) / f < 0.02) score += 2;
+      });
+      // Bonus for RSI oversold near this level
+      if (r.rsi && r.rsi < 35 && Math.abs(c.price - P) / P < 0.05) score += 2;
+      return { ...c, score };
+    })
+    .sort((a, b) => b.score - a.score);
+
+  // ── Choose buy price ──
+  let strikePrice, buyRationale, buyMethod;
+
+  if (scored.length > 0) {
+    const best = scored[0];
+    strikePrice  = best.price;
+    buyRationale = best.label;
+
+    // If RSI < 30 (oversold) and price already near or below our strike → buy at market
+    if (r.rsi && r.rsi < 30 && P <= strikePrice * 1.03) {
+      strikePrice  = P * 0.99; // limit order just under market
+      buyRationale = `RSI oversold (${r.rsi}) at ${best.label}`;
+      buyMethod    = 'Market / limit at current';
+    } else {
+      buyMethod = `Limit order at $${strikePrice.toFixed(2)}`;
+    }
+  } else {
+    // Fallback: 10% below current price
+    strikePrice  = P * 0.90;
+    buyRationale = '10% pullback from current price';
+    buyMethod    = `Limit order at $${strikePrice.toFixed(2)}`;
+  }
+
+  // Floor: never buy below 52-week low + 3% (don't catch a falling knife)
+  const floor = L * 1.03;
+  if (strikePrice < floor) { strikePrice = floor; buyRationale += ' (floored at 52-wk low +3%)'; }
+
+  // ── Sell target ──
+  let sellTarget, sellRationale;
+
+  // Priority 1: analyst consensus target (if bullish and above current price)
+  if (r.targetMean && r.targetMean > P * 1.05) {
+    sellTarget    = r.targetMean;
+    sellRationale = 'Analyst consensus price target';
+  } else if (r.targetMean && r.targetMean > strikePrice * 1.05) {
+    sellTarget    = r.targetMean;
+    sellRationale = 'Analyst price target (from buy level)';
+  } else {
+    // Priority 2: first Fibonacci resistance above current price
+    const resistances = [fib236, fib382, fib500].filter(f => f > P);
+    if (resistances.length > 0) {
+      sellTarget    = resistances[0];
+      sellRationale = `Fibonacci resistance at ${((H - resistances[0]) / range * 100).toFixed(1)}% retracement`;
+    } else {
+      // Priority 3: 2:1 risk/reward from buy price
+      const risk   = P - strikePrice;
+      sellTarget   = P + risk * 2;
+      sellRationale = '2:1 risk/reward from buy level';
+    }
+  }
+
+  // ── ATR-based stop loss (1.5× ATR below buy price) ──
+  let stopLoss = null, stopRationale = '';
+  if (r.atr) {
+    stopLoss      = strikePrice - r.atr * 1.5;
+    stopRationale = `1.5× ATR ($${r.atr.toFixed(2)}) below buy`;
+    // Floor stop at 52-week low
+    if (stopLoss < L) stopLoss = L * 1.01;
+  } else {
+    stopLoss      = strikePrice * 0.93;
+    stopRationale = '7% below buy price';
+  }
+
+  // ── Risk / Reward ──
+  const risk   = strikePrice - stopLoss;
+  const reward = sellTarget - strikePrice;
+  const rr     = risk > 0 ? (reward / risk).toFixed(1) : '—';
+
+  // ── Potential gain from current price ──
+  const gainFromCurrent = ((sellTarget - P) / P * 100).toFixed(1);
+
+  // ── Confidence label ──
+  const conf = scored.length > 0 && scored[0].score >= 5 ? 'High' :
+               scored.length > 0 && scored[0].score >= 3 ? 'Medium' : 'Low';
+
+  return {
+    strikePrice, sellTarget, stopLoss,
+    buyRationale, buyMethod, sellRationale, stopRationale,
+    rr, gainFromCurrent, confidence: conf,
+    fib236, fib382, fib500, fib618, fib786,
+    candidates: scored.slice(0, 4),
+  };
+}
+
+function calcScore(r) {
+  if (r.signal==='watch') return 0;
+  let s=0;
+  if (r.dropFromHigh!=null) s+=Math.min(r.dropFromHigh/0.30*30,30);
+  if (r.weeksDropping!=null) s+=Math.min(r.weeksDropping/10*20,20);
+  if (r.rsi!=null) s+=Math.max(0,(50-r.rsi)/30*25);
+  if (r.volRatio!=null) s+=Math.min(Math.max(0,(r.volRatio-1)/1.0*15),15);
+  if (r.targetMean&&r.price) { const up=(r.targetMean-r.price)/r.price; s+=Math.min(Math.max(0,up/0.20*10),10); }
+  return Math.round(Math.min(s,100));
+}
+function calcRSI(closes,period=14) {
+  if (closes.length<period+1) return null;
+  let gains=0,losses=0;
+  for (let i=closes.length-period;i<closes.length;i++) { const d=closes[i]-closes[i-1]; d>0?gains+=d:losses+=Math.abs(d); }
+  const ag=gains/period,al=losses/period;
+  if (al===0) return 100;
+  return Math.round(100-100/(1+ag/al));
+}
+
+/* HISTORY */
+function addHistory(sym,signal,price,score,note) {
+  history.unshift({sym,signal,price,score,note,date:new Date().toISOString()});
+  if(history.length>300) history=history.slice(0,300);
+}
+function clearHistory() {
+  if(!confirm('Clear all signal history?')) return;
+  history=[]; saveStorage(); renderHistory();
+}
+
+/* ══════════════════════════════════════════════════════
+   RENDER
+══════════════════════════════════════════════════════ */
+function renderAll() {
+  const scopeSyms = new Set(getScopeStocks().map(s=>s.s));
+  const inScope = r => scopeSyms.has(r.symbol);
+
+  const minW = parseInt(document.getElementById('min-weeks').value)||0;
+  const minS = parseInt(document.getElementById('min-score').value)||0;
+
+  const dashboard = Object.values(results)
+    .filter(r => inScope(r) && activeSigs.has(r.signal))
+    .filter(r => r.signal!=='buy'||(r.weeksDropping||0)>=minW)
+    .filter(r => r.score>=minS)
+    .sort((a,b)=>sortDir*(getSort(a)-getSort(b)));
+
+  renderTable('table-wrap', dashboard);
+  document.getElementById('showing').textContent=`Showing ${dashboard.length} of ${Object.values(results).filter(inScope).length}`;
+
+  renderTable('buy-wrap', Object.values(results).filter(r=>inScope(r)&&r.signal==='buy').sort((a,b)=>b.score-a.score));
+  renderTable('sell-wrap', Object.values(results).filter(r=>inScope(r)&&r.signal==='sell').sort((a,b)=>b.score-a.score));
+  renderTable('star-wrap', Object.values(results).filter(r=>starred.has(r.symbol)).sort((a,b)=>b.score-a.score));
+  renderHistory();
+  renderWeekly();
+  renderPerformance();
+  renderPortfolio();
+  renderClaudePortfolio();
+  updateBadges();
+}
+
+function getSort(r) {
+  if(sortCol==='score') return r.score||0;
+  if(sortCol==='drop') return r.dropFromHigh||0;
+  if(sortCol==='price') return r.price||0;
+  if(sortCol==='weeks') return r.weeksDropping||0;
+  if(sortCol==='rsi') return r.rsi||99;
+  if(sortCol==='vol') return r.volRatio||0;
+  if(sortCol==='sig') return {buy:0,sell:1,watch:2}[r.signal]||2;
+  return 0;
+}
+
+function renderTable(id, rows) {
+  const wrap = document.getElementById(id);
+  if (!rows.length) {
+    const msgs = {
+      'table-wrap':'Select industries and scan.',
+      'buy-wrap':'No buy signals in selected industries.',
+      'sell-wrap':'No sell signals yet.',
+      'star-wrap':'Click ☆ on any row to star it.'
+    };
+    wrap.innerHTML=`<div class="empty"><div class="empty-icon">📡</div><p>${msgs[id]||'No results.'}</p></div>`;
+    return;
+  }
+  wrap.innerHTML=`<div class="table-scroll"><table>
+    <thead><tr>
+      <th></th>
+      <th onclick="sortBy('sig')">Symbol / Industry</th>
+      <th onclick="sortBy('price')">Price</th>
+      <th onclick="sortBy('score')">Score ↕</th>
+      <th onclick="sortBy('drop')">Drop from High</th>
+      <th onclick="sortBy('weeks')">Weeks ↓</th>
+      <th onclick="sortBy('rsi')">RSI</th>
+      <th onclick="sortBy('vol')">Volume</th>
+      <th>Analyst</th>
+      <th>Strike Prices</th>
+      <th>Trade</th>
+    </tr></thead>
+    <tbody>${rows.map(rowHTML).join('')}</tbody>
+  </table></div>`;
+}
+
+function rowHTML(r) {
+  const isStar=starred.has(r.symbol);
+  const cls=(r.signal==='buy'?'row-buy':r.signal==='sell'?'row-sell':'')+(isStar?' row-star':'');
+  const pill=r.signal==='buy'?`<span class="pill pill-buy">▼ BUY</span>`:r.signal==='sell'?`<span class="pill pill-sell">▲ SELL</span>`:`<span class="pill pill-watch">● WATCH</span>`;
+  const price=r.price?`$${r.price.toFixed(2)}`:'—';
+  const chgCls=(r.changePct||0)>0?'pos':(r.changePct||0)<0?'neg':'neu';
+  const chg=r.changePct!=null?`${r.changePct>0?'+':''}${r.changePct.toFixed(2)}%`:'—';
+  const sc=r.score||0, ringCls=sc>=70?'high':sc>=40?'med':'low';
+  const scoreCell=r.signal!=='watch'?`<div class="score-ring ${ringCls}">${sc}</div>`:`<span class="neu">—</span>`;
+  const dropPct=r.dropFromHigh!=null?(r.dropFromHigh*100).toFixed(1):null;
+  const barPct=dropPct?Math.min(100,r.dropFromHigh/0.35*100).toFixed(0):0;
+  const fillCls=r.signal==='buy'?'fill-buy':r.signal==='sell'?'fill-sell':'fill-watch';
+  const dropCell=dropPct?`<div class="drop-pct neg">−${dropPct}%</div><div class="from-high">52-wk high: ${r.high52?'$'+r.high52.toFixed(2):'—'}</div><div class="mini-bar"><div class="mini-bar-fill ${fillCls}" style="width:${barPct}%"></div></div>`:`<span class="neu">—</span>`;
+  const w=r.weeksDropping;
+  const weekDots=(r.weeklyCloses||[]).slice(-6).map((c,i,arr)=>i===0?'':
+    `<div class="wd" style="background:${c<arr[i-1]?'#f59e0b':'#22c55e'}"></div>`).join('');
+  const weeksCell=w!=null?`<div class="weeks-num">${w}</div><div class="weeks-sub">wk${w===1?'':'s'}</div><div class="week-dots">${weekDots}</div>`:`<span class="neu">—</span>`;
+  const rsiCls=r.rsi!=null?(r.rsi<30?'rsi-os':r.rsi>70?'rsi-ob':'rsi-neu'):'';
+  const rsiLbl=r.rsi!=null?(r.rsi<30?'Oversold':r.rsi>70?'Overbought':'Neutral'):'';
+  const rsiCell=r.rsi!=null?`<div class="rsi-val ${rsiCls}">${r.rsi}</div><div class="rsi-label ${rsiCls}">${rsiLbl}</div>`:`<span class="neu">—</span>`;
+  const vr=r.volRatio;
+  const volCell=vr!=null?`<div class="vol-ratio ${vr>1.5?'neg':vr>1?'amber':'neu'}">${vr.toFixed(1)}×</div><div class="vol-sub">${vr>1.5?'High vol':'Normal'}</div>`:`<span class="neu">—</span>`;
+  const recMap={strongBuy:['rec-sb','Strong Buy'],buy:['rec-b','Buy'],hold:['rec-h','Hold'],sell:['rec-s','Sell'],strongSell:['rec-s','Strong Sell']};
+  const ri=r.analystRec?recMap[r.analystRec]||['rec-h',r.analystRec]:null;
+  const analystCell=ri?`<div class="analyst-rec ${ri[0]}">${ri[1]}</div><div style="font-size:10px;color:#9097a8;margin-top:2px">${r.analystCount||0} analysts</div>`:`<span class="neu">—</span>`;
+  // ── Strike Price Cell ──
+  const sd = r.strikeData;
+  let strikeCell = `<span class="neu" style="font-size:11px">Run scan to compute</span>`;
+  if (sd) {
+    const rrVal = parseFloat(sd.rr);
+    const rrCls = rrVal >= 2 ? 'rr-good' : rrVal >= 1.5 ? 'rr-ok' : 'rr-bad';
+    const confCls = sd.confidence==='High'?'conf-high':sd.confidence==='Medium'?'conf-med':'conf-low';
+
+    // Price bar: visualise stop / buy / current / sell on a linear scale
+    const lo   = Math.min(sd.stopLoss  || sd.strikePrice*0.93, sd.strikePrice) * 0.99;
+    const hi   = Math.max(sd.sellTarget, r.price) * 1.01;
+    const span = hi - lo || 1;
+    const pct  = v => Math.max(0, Math.min(100, (v - lo) / span * 100)).toFixed(1);
+
+    const stopL  = sd.stopLoss ? pct(sd.stopLoss)   : '0';
+    const buyL   = pct(sd.strikePrice);
+    const curL   = pct(r.price);
+    const sellL  = pct(sd.sellTarget);
+
+    const barHTML = `
+      <div class="price-bar-wrap">
+        <div class="price-bar-track">
+          <div class="pbar-stop"  style="left:${stopL}%;width:${(parseFloat(buyL)-parseFloat(stopL)).toFixed(1)}%"></div>
+          <div class="pbar-buy"   style="left:${buyL}%;width:${(parseFloat(curL)-parseFloat(buyL)).toFixed(1)}%"></div>
+          <div class="pbar-gain"  style="left:${curL}%;width:${(parseFloat(sellL)-parseFloat(curL)).toFixed(1)}%"></div>
+          <div class="pbar-current" style="left:${curL}%"></div>
+        </div>
+        <div class="price-bar-labels">
+          <span>Stop $${(sd.stopLoss||0).toFixed(2)}</span>
+          <span>Buy $${sd.strikePrice.toFixed(2)}</span>
+          <span>Sell $${sd.sellTarget.toFixed(2)}</span>
+        </div>
+      </div>`;
+
+    strikeCell = `<div class="strike-wrap">
+      <div class="strike-row">
+        <span class="strike-label">BUY</span>
+        <span class="strike-price strike-buy">$${sd.strikePrice.toFixed(2)}</span>
+        <span class="conf-badge ${confCls}">${sd.confidence}</span>
+      </div>
+      <div class="strike-sub">${sd.buyRationale}</div>
+      <div class="strike-row" style="margin-top:5px">
+        <span class="strike-label">SELL</span>
+        <span class="strike-price strike-sell">$${sd.sellTarget.toFixed(2)}</span>
+        <span style="font-size:10px;color:#15803d;margin-left:4px">+${sd.gainFromCurrent}%</span>
+      </div>
+      <div class="strike-sub">${sd.sellRationale}</div>
+      <div class="strike-row" style="margin-top:5px">
+        <span class="strike-label">STOP</span>
+        <span class="strike-price strike-stop">$${(sd.stopLoss||0).toFixed(2)}</span>
+      </div>
+      <div class="strike-sub">${sd.stopRationale}</div>
+      <div><span class="rr-badge ${rrCls}">R/R ${sd.rr}:1</span></div>
+      ${barHTML}
+    </div>`;
+  } else if (r.signal === 'buy') {
+    strikeCell = `<span style="font-size:11px;color:#9097a8">Loading analysis…</span>`;
+  }
+
+  const newsSnippet = r.news?.length
+    ? `<div class="row-news">${r.news.slice(0,2).map(n=>`<div class="ni"><span class="ni-dot">›</span><span class="ni-text"><a href="${n.u}" target="_blank">${n.h}</a><span class="ni-meta"> · ${n.src} · ${timeAgo(n.t)}</span></span></div>`).join('')}</div>`
+    : '';
+
+  return `<tr class="${cls}">
+    <td><button class="star-btn ${isStar?'starred':''}" onclick="toggleStar('${r.symbol}')">${isStar?'★':'☆'}</button></td>
+    <td style="min-width:180px">
+      <div class="sym">${r.symbol}</div>
+      <div class="sym-name">${r.name}</div>
+      <div class="sym-ind">${r.industry||r.sector||''}</div>
+      <div style="margin-top:4px;display:flex;align-items:center;gap:5px">
+        ${pill}
+        ${r.tradeCount ? `<span style="background:#eff6ff;color:#1d4ed8;font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px">${r.tradeCount}×</span>` : ''}
+      </div>
+      ${r.rollingHigh ? `<div style="font-size:10px;color:#9097a8;margin-top:3px">Local high $${r.rollingHigh.toFixed(2)} · Buy @ $${(r.rollingHigh*(1-getBuyThr())).toFixed(2)}</div>` : ''}
+      ${newsSnippet}
+    </td>
+    <td><div class="price-big">${price}</div><div class="chg ${chgCls}">${chg} today</div></td>
+    <td style="text-align:center">${scoreCell}</td>
+    <td>${dropCell}</td>
+    <td>${weeksCell}</td>
+    <td>${rsiCell}</td>
+    <td>${volCell}</td>
+    <td>${analystCell}</td>
+    <td>${strikeCell}</td>
+    <td>${tradeCell(r)}</td>
+  </tr>`;
+}
+
+function tradeCell(r) {
+  const inPort = portfolio.positions[r.symbol];
+
+  // ── Open position: show live P&L + exit button ──
+  if (inPort) {
+    const unreal = (r.price - inPort.buyPrice) * inPort.shares;
+    const pct    = ((r.price - inPort.buyPrice) / inPort.buyPrice * 100).toFixed(2);
+    const cls    = unreal >= 0 ? 'pnl-pos' : 'pnl-neg';
+    const tgt    = (inPort.buyPrice * (1 + getSellThr())).toFixed(2);
+    const stp    = (r.strikeData?.stopLoss || inPort.buyPrice * 0.93).toFixed(2);
+    return `<div style="min-width:130px">
+      <div style="font-size:10px;font-weight:700;color:#64748b;margin-bottom:3px">OPEN · ${inPort.shares} shs @ $${inPort.buyPrice.toFixed(2)}</div>
+      <div class="${cls}" style="font-size:13px;font-weight:700">${unreal>=0?'+':'-'}$${Math.abs(unreal).toFixed(0)} (${pct}%)</div>
+      <div style="font-size:10px;color:#64748b;margin-top:3px">🎯 $${tgt} &nbsp;🛑 $${stp}</div>
+      <button class="btn-exit" style="margin-top:6px;width:100%" onclick="sellPosition('${r.symbol}')">Exit Now</button>
+    </div>`;
+  }
+
+  // ── BUY signal: simulate entry ──
+  if (r.signal === 'buy') {
+    const entry = r.strikeData?.buyPrice ? `<div style="font-size:10px;color:#78350f;margin-bottom:4px">Entry ≈ $${r.strikeData.buyPrice.toFixed(2)}</div>` : '';
+    return `<div style="min-width:120px">${entry}<button class="btn-buy-sim" onclick="openBuyModal('${r.symbol}')">▼ Simulate Buy</button></div>`;
+  }
+
+  // ── SELL signal: exit if holding, otherwise show last exit context ──
+  if (r.signal === 'sell') {
+    const lastTrade = (stockTrades[r.symbol] || []).slice(-1)[0];
+    if (lastTrade) {
+      const cls = lastTrade.gainPct >= 0 ? 'pnl-pos' : 'pnl-neg';
+      return `<div style="min-width:120px">
+        <div style="font-size:10px;font-weight:700;color:#064e3b;margin-bottom:2px">▲ EXITED (Trade #${lastTrade.n})</div>
+        <div class="${cls}" style="font-size:12px;font-weight:700">${lastTrade.gainPct>=0?'+':''}${lastTrade.gainPct.toFixed(2)}%</div>
+        <div style="font-size:10px;color:#9097a8">$${lastTrade.buyPrice.toFixed(2)} → $${lastTrade.sellPrice.toFixed(2)}</div>
+      </div>`;
+    }
+    return `<span style="font-size:11px;color:#9097a8">No open position</span>`;
+  }
+
+  // ── WATCH: show projected entry + simulate buy option ──
+  const watchEntry = r.strikeData?.buyPrice
+    ? `<div style="font-size:10px;color:#64748b;margin-bottom:4px">Watch Entry ≈ $${r.strikeData.buyPrice.toFixed(2)}</div>`
+    : '';
+  return `<div style="min-width:120px">${watchEntry}<button class="btn-buy-sim" onclick="openBuyModal('${r.symbol}')">▼ Simulate Buy</button></div>`;
+}
+
+function renderHistory() {
+  const wrap=document.getElementById('history-wrap');
+  if (!history.length) { wrap.innerHTML=`<div class="empty" style="padding:30px"><p>No signals recorded yet.</p></div>`; return; }
+  wrap.innerHTML=`<div class="history-list-wrap">${history.map(h=>`
+    <div class="history-item h-${h.signal}">
+      <div class="h-sym">${h.sym}</div>
+      <span class="pill ${h.signal==='buy'?'pill-buy':'pill-sell'}">${h.signal==='buy'?'▼ BUY':'▲ SELL'}</span>
+      <div class="h-price">$${(h.price||0).toFixed(2)}</div>
+      <div style="font-size:11px;color:#9097a8">Score ${h.score}</div>
+      <div class="h-date">${new Date(h.date).toLocaleString()}</div>
+      <div class="h-note">${h.note||''}</div>
+    </div>`).join('')}</div>`;
+}
+
+function updateSummaryCards() {
+  const all = Object.values(results);
+  const totalDone = Object.values(stockTrades).reduce((s,t) => s + t.length, 0);
+  document.getElementById('s-scanned').textContent = all.length;
+  document.getElementById('s-buy').textContent     = all.filter(r=>r.signal==='buy').length;
+  document.getElementById('s-sell').textContent    = all.filter(r=>r.signal==='sell').length;
+  document.getElementById('s-trades').textContent  = totalDone;
+}
+
+function updateBadges() {
+  const scopeSyms=new Set(getScopeStocks().map(s=>s.s));
+  const inScope=r=>scopeSyms.has(r.symbol);
+  const all=Object.values(results).filter(inScope);
+  document.getElementById('tb-all').textContent=all.length;
+  document.getElementById('tb-buy').textContent=all.filter(r=>r.signal==='buy').length;
+  document.getElementById('tb-sell').textContent=all.filter(r=>r.signal==='sell').length;
+  document.getElementById('tb-star').textContent   = starred.size;
+  document.getElementById('tb-weekly').textContent  = Object.values(results).filter(r=>r.weeklyCloses).length;
+  document.getElementById('tb-perf').textContent    = Object.values(stockTrades).reduce((s,t)=>s+t.length,0);
+  document.getElementById('tb-hist').textContent    = history.length;
+}
+
+/* INTERACTIONS */
+function toggleSig(el,sig) {
+  el.classList.toggle('active');
+  if(el.classList.contains('active')) activeSigs.add(sig); else activeSigs.delete(sig);
+  renderAll();
+}
+function sortBy(col) { if(sortCol===col)sortDir*=-1; else{sortCol=col;sortDir=-1;} renderAll(); }
+function toggleStar(sym) { if(starred.has(sym))starred.delete(sym); else starred.add(sym); saveStorage(); renderAll(); }
+function showTab(name,el) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('panel-'+name).classList.add('active');
+}
+function setDot(state,label) {
+  document.getElementById('dot').className='dot'+(state==='live'?' live':state==='scanning'?' scanning':'');
+  document.getElementById('dot-label').textContent=label;
+}
+
+/* NOTIFICATIONS */
+function requestNotif() {
+  if (!('Notification' in window)) return;
+  Notification.requestPermission().then(p=>{
+    if(p==='granted'){document.getElementById('notif-btn').classList.add('on');document.getElementById('notif-btn').textContent='🔔 Alerts ON';}
+  });
+}
+function pushNotif(title,body) {
+  if(typeof Notification!=='undefined'&&Notification.permission==='granted') try{new Notification(title,{body})}catch(e){}
+}
+
+/* EXPORT */
+function exportCSV() {
+  const cols=['Symbol','Name','Industry','Sector','Price','Change%','52wkHigh','Drop%','Signal','Score','Weeks','RSI','VolumeRatio','AnalystRec','Target','Updated'];
+  const rows=Object.values(results).map(r=>[r.symbol,r.name,r.industry||'',r.sector||'',r.price?.toFixed(2)||'',r.changePct?.toFixed(2)||'',r.high52?.toFixed(2)||'',(r.dropFromHigh!=null?(r.dropFromHigh*100).toFixed(2):''),(r.signal||''),r.score||0,r.weeksDropping??'',r.rsi??'',r.volRatio?.toFixed(2)||'',r.analystRec||'',r.targetMean?.toFixed(2)||'',r.updated||'']);
+  const csv=[cols,...rows].map(r=>r.map(v=>`"${v}"`).join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download=`atlantic_signals_${new Date().toISOString().split('T')[0]}.csv`;
+  a.click();
+}
+
+/* ══════════════════════════════════════════════════════
+   PERFORMANCE TAB
+══════════════════════════════════════════════════════ */
+function renderPerformance() {
+  const allTrades = Object.entries(stockTrades)
+    .map(([sym, trades]) => ({ sym, trades, r: results[sym] || {} }))
+    .filter(e => e.trades.length > 0)
+    .sort((a, b) => b.trades.length - a.trades.length);
+
+  // Summary stats
+  const allCompleted = allTrades.flatMap(e => e.trades);
+  const totalTrades  = allCompleted.length;
+  const avgGain      = totalTrades ? (allCompleted.reduce((s,t) => s + t.gainPct, 0) / totalTrades) : 0;
+  const bestTrade    = totalTrades ? allCompleted.reduce((best,t) => t.gainPct > best.gainPct ? t : best, allCompleted[0]) : null;
+  const mostTraded   = allTrades.length ? allTrades[0] : null;
+  const activeBuys   = Object.values(results).filter(r => r.signal === 'buy').length;
+
+  document.getElementById('p-trades').textContent = totalTrades;
+  document.getElementById('p-avg').textContent    = totalTrades ? `+${avgGain.toFixed(2)}%` : '0%';
+  document.getElementById('p-best').textContent   = bestTrade   ? `+${bestTrade.gainPct.toFixed(2)}% (${bestTrade.sym||''})` : '—';
+  document.getElementById('p-most').textContent   = mostTraded  ? `${mostTraded.sym} (${mostTraded.trades.length}×)` : '—';
+  document.getElementById('p-active').textContent = activeBuys;
+  document.getElementById('tb-perf').textContent  = totalTrades;
+
+  const wrap = document.getElementById('perf-wrap');
+  if (!allTrades.length) {
+    // Also show stocks with active buys that haven't completed a trade yet
+    const inBuy = Object.values(results).filter(r => r.signal === 'buy');
+    if (!inBuy.length) {
+      wrap.innerHTML = `<div class="empty" style="padding:40px"><div class="empty-icon">📈</div><h3>No completed trades yet</h3><p>Trades appear here once a buy signal is followed by the sell target being reached. The same stock will trade repeatedly.</p></div>`;
+      return;
+    }
+    wrap.innerHTML = `<div style="padding:14px;font-size:13px;color:#6b7280">${inBuy.length} active buy position${inBuy.length>1?'s':''} waiting for sell target.</div>`;
+    return;
+  }
+
+  const rows = allTrades.map(({ sym, trades, r }) => {
+    const totalGainPct  = trades.reduce((s,t) => s + t.gainPct, 0);
+    const avgGainPct    = totalGainPct / trades.length;
+    const activeBuy     = r.signal === 'buy';
+    const tradeRows     = trades.map(t => `
+      <tr style="background:#fafbfc">
+        <td style="padding:6px 14px;color:#9097a8;font-size:11px">Trade #${t.n}</td>
+        <td style="padding:6px 14px;font-size:12px;font-variant-numeric:tabular-nums">$${t.buyPrice.toFixed(2)}</td>
+        <td style="padding:6px 14px;font-size:12px;font-variant-numeric:tabular-nums">$${t.sellPrice.toFixed(2)}</td>
+        <td style="padding:6px 14px;font-size:12px;font-weight:700;color:#15803d">+${t.gainPct.toFixed(2)}%</td>
+        <td style="padding:6px 14px;font-size:11px;color:#9097a8">${new Date(t.buyDate).toLocaleDateString()} → ${new Date(t.sellDate).toLocaleDateString()}</td>
+      </tr>`).join('');
+
+    return `<div style="border-bottom:1px solid #f0f2f5">
+      <div style="padding:12px 16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:#fff">
+        <div style="min-width:60px">
+          <div style="font-weight:800;font-size:15px">${sym}</div>
+          <div style="font-size:11px;color:#9097a8">${r.industry||r.sector||''}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <span style="background:#eff6ff;color:#1d4ed8;font-size:12px;font-weight:700;padding:3px 10px;border-radius:20px">${trades.length} trade${trades.length>1?'s':''}</span>
+          ${activeBuy ? `<span style="background:#fef3c7;color:#92400e;font-size:11px;font-weight:700;padding:2px 8px;border-radius:4px">▼ BUY active</span>` : ''}
+        </div>
+        <div style="margin-left:auto;text-align:right">
+          <div style="font-size:13px;font-weight:700;color:#15803d">Avg +${avgGainPct.toFixed(2)}% / trade</div>
+          <div style="font-size:11px;color:#9097a8">Cumulative: +${totalGainPct.toFixed(2)}% across ${trades.length} cycle${trades.length>1?'s':''}</div>
+        </div>
+        ${r.price ? `<div style="font-size:12px;color:#6b7280">Now $${r.price.toFixed(2)} · Local high $${(r.rollingHigh||0).toFixed(2)}</div>` : ''}
+      </div>
+      <table style="width:100%;border-collapse:collapse">
+        <thead><tr style="background:#fafbfc">
+          <th style="padding:6px 14px;font-size:10px;font-weight:700;color:#9097a8;text-align:left;letter-spacing:.5px">#</th>
+          <th style="padding:6px 14px;font-size:10px;font-weight:700;color:#9097a8;text-align:left;letter-spacing:.5px">BOUGHT AT</th>
+          <th style="padding:6px 14px;font-size:10px;font-weight:700;color:#9097a8;text-align:left;letter-spacing:.5px">SOLD AT</th>
+          <th style="padding:6px 14px;font-size:10px;font-weight:700;color:#9097a8;text-align:left;letter-spacing:.5px">GAIN</th>
+          <th style="padding:6px 14px;font-size:10px;font-weight:700;color:#9097a8;text-align:left;letter-spacing:.5px">DATES</th>
+        </tr></thead>
+        <tbody>${tradeRows}</tbody>
+      </table>
+    </div>`;
+  }).join('');
+
+  wrap.innerHTML = rows;
+}
+
+/* ══════════════════════════════════════════════════════
+   WEEKLY MONITOR
+══════════════════════════════════════════════════════ */
+let wmFilter = 'all';
+let wmIndustryFilter = null;
+let weeklyLoading = false;
+
+function setWmFilter(f, btn) {
+  wmFilter = f;
+  document.querySelectorAll('#wm-filter-all,#wm-filter-dip').forEach(b => {
+    b.style.background=''; b.style.color=''; b.style.borderColor='';
+  });
+  btn.style.background='#0d1b2a'; btn.style.color='#fff'; btn.style.borderColor='#0d1b2a';
+  renderWeekly();
+}
+
+async function loadWeeklyAll() {
+  const key = getKey();
+  if (!key) { toast('API key required','Enter your Finnhub key.','info'); return; }
+  const syms = Object.keys(results);
+  if (!syms.length) { toast('No data yet','Run a scan first.','info'); return; }
+  if (weeklyLoading) return;
+  weeklyLoading = true;
+  const btn = document.getElementById('wm-btn');
+  btn.disabled = true; btn.textContent = '⟳ Loading…';
+
+  const total = syms.length;
+  let done = 0;
+  const CHUNK = 3;
+  for (let i = 0; i < syms.length; i += CHUNK) {
+    const chunk = syms.slice(i, i+CHUNK);
+    await Promise.all(chunk.map(s => fetchWeeklyForMonitor(s, key)));
+    done += chunk.length;
+    document.getElementById('wm-progress').textContent = `${done}/${total} loaded…`;
+    renderWeekly();
+    if (i+CHUNK < syms.length) await sleep(320);
+  }
+
+  weeklyLoading = false;
+  btn.disabled = false; btn.textContent = '↺ Refresh Weekly Data';
+  document.getElementById('wm-progress').textContent = `${total} stocks loaded · ${new Date().toLocaleTimeString()}`;
+  saveStorage();
+  renderWeekly();
+}
+
+async function fetchWeeklyForMonitor(sym, key) {
+  try {
+    const to = Math.floor(Date.now()/1000);
+    const from = to - 12*7*86400;
+    const res = await fetch(`https://finnhub.io/api/v1/stock/candle?symbol=${sym}&resolution=W&from=${from}&to=${to}&token=${key}`);
+    const d = await res.json();
+    if (!d || d.s !== 'ok' || !d.c || d.c.length < 2) return;
+    const closes = d.c, times = d.t || [];
+    // Week over week changes
+    const weekChanges = closes.slice(1).map((c,i) => ((c - closes[i]) / closes[i] * 100));
+    const latestWkChg = weekChanges[weekChanges.length-1] || 0;
+    const prev2WkChg  = weekChanges[weekChanges.length-2] || 0;
+
+    // Consecutive down weeks from most recent
+    let weeksDropping = 0;
+    for (let i = closes.length-1; i > 0; i--) { if(closes[i]<closes[i-1])weeksDropping++; else break; }
+
+    const rsi = calcRSI(closes, Math.min(14, closes.length-1));
+
+    if (results[sym]) {
+      results[sym].weeklyCloses   = closes.slice(-9);
+      results[sym].weekChanges    = weekChanges.slice(-8);
+      results[sym].latestWkChg   = latestWkChg;
+      results[sym].prev2WkChg    = prev2WkChg;
+      results[sym].weeksDropping = weeksDropping;
+      results[sym].rsi           = rsi;
+      results[sym].score         = calcScore(results[sym]);
+    }
+  } catch(e) {}
+}
+
+function renderWeekly() {
+  renderHeatmap();
+  renderWeeklyTable();
+  document.getElementById('tb-weekly').textContent =
+    Object.values(results).filter(r => r.weeklyCloses).length;
+}
+
+function renderHeatmap() {
+  const wrap = document.getElementById('heatmap');
+  // Group by industry, avg latest weekly change
+  const byInd = {};
+  Object.values(results).forEach(r => {
+    if (r.latestWkChg == null) return;
+    const ind = r.industry || r.sector || 'Other';
+    if (!byInd[ind]) byInd[ind] = { sector: r.sector||'', changes:[], stocks:0 };
+    byInd[ind].changes.push(r.latestWkChg);
+    byInd[ind].stocks++;
+  });
+  if (!Object.keys(byInd).length) { wrap.innerHTML = '<p style="color:#9097a8;font-size:12px">Load weekly data to see the heat map.</p>'; return; }
+
+  const tiles = Object.entries(byInd).sort((a,b) => avg(a[1].changes)-avg(b[1].changes)).map(([ind, d]) => {
+    const a = avg(d.changes);
+    const cls = a <= -5?'hm-dd5':a<=-3?'hm-dd3':a<=-1?'hm-dd1':a<0?'hm-d0':a<1?'hm-flat':a<3?'hm-u0':a<5?'hm-u1':a<7?'hm-u3':'hm-u5';
+    const active = wmIndustryFilter === ind ? 'box-shadow:0 0 0 3px #1d4ed8;' : '';
+    return `<div class="hm-tile ${cls}" style="${active}" onclick="filterByIndustry('${esc(ind)}')">
+      <div class="hm-sector">${d.sector}</div>
+      <div class="hm-name">${ind}</div>
+      <div class="hm-pct">${a>=0?'+':''}${a.toFixed(1)}%</div>
+      <div class="hm-count">${d.stocks} stocks · this week</div>
+    </div>`;
+  }).join('');
+  wrap.innerHTML = tiles;
+}
+
+function filterByIndustry(ind) {
+  wmIndustryFilter = wmIndustryFilter === ind ? null : ind;
+  renderWeekly();
+}
+
+function renderWeeklyTable() {
+  const wrap = document.getElementById('weekly-table-wrap');
+  const threshold = parseFloat(document.getElementById('dip-threshold').value) || 3;
+  let rows = Object.values(results).filter(r => r.weeklyCloses && r.latestWkChg != null);
+  if (wmIndustryFilter) rows = rows.filter(r => (r.industry||r.sector) === wmIndustryFilter);
+  if (wmFilter === 'dip') rows = rows.filter(r => r.latestWkChg <= -threshold);
+  rows.sort((a,b) => a.latestWkChg - b.latestWkChg); // worst first
+
+  if (!rows.length) {
+    wrap.innerHTML = `<div class="empty" style="padding:30px"><p>${wmFilter==='dip'?'No dip alerts at current threshold.':'Load weekly data above.'}</p></div>`;
+    return;
+  }
+
+  const html = `<table class="wt-table">
+    <thead><tr>
+      <th>Symbol</th>
+      <th>This Week</th>
+      <th>Last Week</th>
+      <th>8-Week Trend</th>
+      <th>Weeks ↓</th>
+      <th>RSI</th>
+      <th>From Buy Zone</th>
+      <th>Strike Prices</th>
+      <th>Signal</th>
+      <th>Alert</th>
+    </tr></thead>
+    <tbody>${rows.map(r => weeklyRowHTML(r, threshold)).join('')}</tbody>
+  </table>`;
+  wrap.innerHTML = `<div class="table-scroll">${html}</div>`;
+}
+
+function weeklyRowHTML(r, threshold) {
+  const isDip = r.latestWkChg <= -threshold && r.signal === 'watch';
+  const rowCls = isDip ? 'dip-alert' : r.signal==='buy'?'row-buy':r.signal==='sell'?'row-sell':'';
+
+  const wkCls = r.latestWkChg < 0 ? 'neg' : 'pos';
+  const wkTxt = `${r.latestWkChg>=0?'+':''}${r.latestWkChg.toFixed(2)}%`;
+  const wk2Cls = r.prev2WkChg < 0 ? 'neg' : 'pos';
+  const wk2Txt = `${r.prev2WkChg>=0?'+':''}${r.prev2WkChg.toFixed(2)}%`;
+
+  const spark = sparklineSVG(r.weeklyCloses || []);
+
+  const weeksCell = r.weeksDropping != null
+    ? `<span style="font-weight:700;color:${r.weeksDropping>=3?'#b45309':'#374151'}">${r.weeksDropping}w</span>`
+    : '—';
+
+  const rsiCls = r.rsi!=null?(r.rsi<30?'rsi-os':r.rsi>70?'rsi-ob':'rsi-neu'):'';
+  const rsiCell = r.rsi!=null?`<span class="rsi-val ${rsiCls}">${r.rsi}</span>`:'—';
+
+  // Distance from buy trigger (10% below 52-wk high)
+  let fromBuyZone = '';
+  if (r.high52 && r.price) {
+    const buyTrigger = r.high52 * 0.90;
+    const distPct = ((r.price - buyTrigger)/r.price*100);
+    if (r.signal === 'buy') {
+      fromBuyZone = `<span class="pos" style="font-weight:700">In buy zone</span>`;
+    } else if (distPct < 5) {
+      fromBuyZone = `<span style="color:#b45309;font-weight:700">${distPct.toFixed(1)}% away</span><div class="from-buy-zone">Buy @ $${buyTrigger.toFixed(2)}</div>`;
+    } else {
+      fromBuyZone = `<span class="neu">${distPct.toFixed(1)}% away</span>`;
+    }
+  }
+
+  const pill = r.signal==='buy'?`<span class="pill pill-buy">▼ BUY</span>`:r.signal==='sell'?`<span class="pill pill-sell">▲ SELL</span>`:`<span class="pill pill-watch" style="font-size:10px">WATCH</span>`;
+  const alert = isDip ? `<span class="dip-badge">⚠ DIP ${Math.abs(r.latestWkChg).toFixed(1)}%</span>` : '';
+
+  // Compact strike price for weekly table
+  const sd = r.strikeData;
+  let wStrike = `<span class="neu" style="font-size:10px">—</span>`;
+  if (sd) {
+    const rrVal = parseFloat(sd.rr);
+    const rrCls = rrVal >= 2 ? 'rr-good' : rrVal >= 1.5 ? 'rr-ok' : 'rr-bad';
+    wStrike = `<div style="font-size:11px">
+      <div><span style="color:#9097a8;font-size:9px;font-weight:700">BUY </span><span style="font-weight:800;color:#b45309">$${sd.strikePrice.toFixed(2)}</span></div>
+      <div style="margin-top:2px"><span style="color:#9097a8;font-size:9px;font-weight:700">SELL </span><span style="font-weight:800;color:#15803d">$${sd.sellTarget.toFixed(2)}</span></div>
+      <div style="margin-top:2px"><span style="color:#9097a8;font-size:9px;font-weight:700">STOP </span><span style="font-weight:700;color:#b91c1c">$${(sd.stopLoss||0).toFixed(2)}</span></div>
+      <span class="rr-badge ${rrCls}" style="margin-top:3px;font-size:10px">R/R ${sd.rr}:1</span>
+    </div>`;
+  } else if (isDip || r.signal === 'buy') {
+    // Compute on the fly from available data if no daily analysis yet
+    const quick = computeStrikePrices(r);
+    if (quick) {
+      const rrVal = parseFloat(quick.rr);
+      const rrCls = rrVal >= 2 ? 'rr-good' : rrVal >= 1.5 ? 'rr-ok' : 'rr-bad';
+      wStrike = `<div style="font-size:11px">
+        <div><span style="color:#9097a8;font-size:9px;font-weight:700">BUY </span><span style="font-weight:800;color:#b45309">$${quick.strikePrice.toFixed(2)}</span></div>
+        <div style="margin-top:2px"><span style="color:#9097a8;font-size:9px;font-weight:700">SELL </span><span style="font-weight:800;color:#15803d">$${quick.sellTarget.toFixed(2)}</span></div>
+        <span class="rr-badge ${rrCls}" style="margin-top:3px;font-size:10px">R/R ${quick.rr}:1</span>
+      </div>`;
+    }
+  }
+
+  return `<tr class="${rowCls}">
+    <td><div class="sym">${r.symbol}</div><div class="sym-name">${r.name}</div><div class="sym-ind">${r.industry||r.sector||''}</div></td>
+    <td><div class="wk-change ${wkCls}">${wkTxt}</div></td>
+    <td><span class="${wk2Cls}">${wk2Txt}</span></td>
+    <td>${spark}</td>
+    <td>${weeksCell}</td>
+    <td>${rsiCell}</td>
+    <td>${fromBuyZone}</td>
+    <td>${wStrike}</td>
+    <td>${pill}</td>
+    <td>${alert}</td>
+  </tr>`;
+}
+
+function sparklineSVG(closes) {
+  if (!closes || closes.length < 2) return '<span class="neu">—</span>';
+  const W=72, H=26;
+  const min=Math.min(...closes), max=Math.max(...closes);
+  const range=max-min||0.001;
+  const pts=closes.map((c,i)=>`${(i/(closes.length-1)*W).toFixed(1)},${(H-(c-min)/range*(H-4)-2).toFixed(1)}`).join(' ');
+  const up=closes[closes.length-1]>=closes[closes.length-2];
+  const color=up?'#22c55e':'#f59e0b';
+  return `<svg class="spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+}
+
+function avg(arr) { return arr.length ? arr.reduce((a,b)=>a+b,0)/arr.length : 0; }
+
+/* UTILS */
+function toast(title,body,type='info') {
+  const c=document.getElementById('toasts'),el=document.createElement('div');
+  el.className=`toast ${type}`;
+  el.innerHTML=`<div class="toast-title">${title}</div><div class="toast-body">${body}</div>`;
+  c.appendChild(el);
+  setTimeout(()=>{el.style.opacity='0';el.style.transition='opacity .4s';setTimeout(()=>el.remove(),400);},8000);
+}
+function timeAgo(ts) {
+  if(!ts) return '';
+  const d=Math.floor((Date.now()-ts*1000)/60000);
+  return d<60?d+'m ago':d<1440?Math.floor(d/60)+'h ago':Math.floor(d/1440)+'d ago';
+}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+
+/* ══════════════════════════════════════════════════════
+   PORTFOLIO SIMULATION
+══════════════════════════════════════════════════════ */
+/* ══════════════════════════════════════════════════════
+   CLAUDE'S AUTONOMOUS PORTFOLIO
+══════════════════════════════════════════════════════ */
+function claudeLog(type, msg, detail) {
+  claudePort.log.unshift({ type, msg, detail, ts: new Date().toISOString() });
+  if (claudePort.log.length > 200) claudePort.log = claudePort.log.slice(0, 200);
+}
+
+function checkClaudeAutoTrigger(sym, price, signal, prevSignal) {
+  const r   = results[sym];
+  const pos = claudePort.positions[sym];
+  const score = r?.score || 0;
+
+  // ── SELL: close position at take-profit or stop-loss ──
+  if (pos) {
+    // Sync strike prices from latest analysis on every scan
+    if (r?.strikeData) {
+      if (r.strikeData.sellTarget && r.strikeData.sellTarget > pos.buyPrice)
+        pos.sellTarget = r.strikeData.sellTarget;
+      if (r.strikeData.stopLoss && r.strikeData.stopLoss > 0)
+        pos.stopLoss = r.strikeData.stopLoss;
+    }
+
+    const sellTarget = pos.sellTarget || pos.buyPrice * (1 + getSellThr());
+    const stopLoss   = pos.stopLoss   || pos.buyPrice * 0.93;
+    const gainPct    = (price - pos.buyPrice) / pos.buyPrice;
+
+    if (price >= sellTarget) {
+      claudeExecuteSell(sym, price, 'take-profit', gainPct);
+      return;
+    }
+    if (price <= stopLoss) {
+      claudeExecuteSell(sym, price, 'stop-loss', gainPct);
+      return;
+    }
+    return; // hold
+  }
+
+  // ── BUY: fresh buy signal with enough conviction ──
+  if (signal !== 'buy' || prevSignal === 'buy') return;   // only on fresh crossover
+  if (score < CLAUDE_MIN_SCORE) {
+    claudeLog('skip', `Skipped ${sym}`, `Score ${score} below minimum ${CLAUDE_MIN_SCORE} — not enough conviction`);
+    return;
+  }
+  if (claudePort.cash < price) {
+    claudeLog('skip', `Skipped ${sym}`, `Insufficient cash ($${fmt2(claudePort.cash)}) to buy even 1 share`);
+    return;
+  }
+  const invest  = Math.min(CLAUDE_MAX_PER_PICK, claudePort.cash);
+  const shares  = Math.floor(invest / price);
+  if (shares < 1) return;
+  const cost    = shares * price;
+  const sellTgt = r?.strikeData?.sellTarget || (price * (1 + getSellThr()));
+  const stop    = r?.strikeData?.stopLoss   || (price * 0.93);
+
+  claudePort.positions[sym] = {
+    sym, name: r.name || sym,
+    shares, buyPrice: price, buyDate: new Date().toISOString(),
+    invested: cost, sellTarget: sellTgt, stopLoss: stop, score
+  };
+  claudePort.cash -= cost;
+
+  const rationale = r?.strikeData?.buyRationale || `${(r.dropFromHigh*100).toFixed(1)}% below local high`;
+  claudeLog('buy', `Bought ${sym}`,
+    `${shares} shs @ $${price.toFixed(2)} · Cost $${fmt2(cost)} · Score ${score} · ${rationale} · Target $${sellTgt.toFixed(2)} · Stop $${stop.toFixed(2)}`);
+  toast(`🤖 Claude bought ${sym}`, `${shares} shs @ $${price.toFixed(2)} · Score ${score} · $${fmt2(cost)} invested`, 'buy');
+  pushNotif(`🤖 Claude → BUY ${sym}`, `${shares} shs @ $${price.toFixed(2)} · Score ${score}`);
+  saveStorage();
+  renderClaudePortfolio();
+}
+
+function claudeExecuteSell(sym, price, reason, gainPct) {
+  const pos      = claudePort.positions[sym];
+  if (!pos) return;
+  const proceeds = pos.shares * price;
+  const pnl      = proceeds - pos.invested;
+  const pnlPct   = (gainPct * 100).toFixed(2);
+  const sign     = pnl >= 0 ? '+' : '-';
+
+  claudePort.cash     += proceeds;
+  claudePort.totalPnL += pnl;
+  claudePort.closed.unshift({
+    sym, name: pos.name, shares: pos.shares,
+    buyPrice: pos.buyPrice, sellPrice: price,
+    buyDate: pos.buyDate, sellDate: new Date().toISOString(),
+    pnl, pnlPct: parseFloat(pnlPct), proceeds,
+    cost: pos.invested, reason
+  });
+  delete claudePort.positions[sym];
+
+  const isProfit = reason === 'take-profit';
+  const emoji    = isProfit ? '🎯' : '🛑';
+  const label    = isProfit ? 'Take Profit' : 'Stop Loss';
+  claudeLog(isProfit ? 'sell' : 'stop',
+    `${emoji} ${label}: ${sym}`,
+    `${pos.shares} shs @ $${price.toFixed(2)} · ${sign}$${fmt2(Math.abs(pnl))} (${pnlPct}%) · Proceeds $${fmt2(proceeds)}`);
+  toast(`🤖 Claude ${label}: ${sym}`, `${sign}$${fmt2(Math.abs(pnl))} (${pnlPct}%) · ${pos.shares} shs @ $${price.toFixed(2)}`, isProfit ? 'sell' : 'info');
+  pushNotif(`🤖 Claude ${emoji} ${sym}`, `${sign}${Math.abs(pnlPct)}% · $${fmt2(Math.abs(pnl))}`);
+  saveStorage();
+  renderClaudePortfolio();
+}
+
+function fmt2(n) { return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+function renderClaudePortfolio() {
+  const positions = Object.values(claudePort.positions);
+  const daysLeft  = Math.max(0, Math.ceil((new Date(CLAUDE_GOAL_DATE) - new Date()) / 86400000));
+
+  // Market value of open positions
+  let mktValue = 0;
+  positions.forEach(pos => {
+    const r = results[pos.sym];
+    mktValue += pos.shares * (r?.price || pos.buyPrice);
+  });
+  const totalValue = claudePort.cash + mktValue;
+  const invested   = positions.reduce((s, p) => s + p.invested, 0);
+  const progress   = Math.min(100, Math.max(0, ((totalValue - CLAUDE_INITIAL) / (CLAUDE_GOAL - CLAUDE_INITIAL)) * 100));
+  const retPct     = ((totalValue - CLAUDE_INITIAL) / CLAUDE_INITIAL * 100);
+  const pnl        = claudePort.totalPnL;
+  const trades     = claudePort.closed.length;
+
+  // Hero
+  document.getElementById('cp-total').textContent  = `$${Math.round(totalValue).toLocaleString()}`;
+  document.getElementById('cp-sub').textContent    = `${retPct >= 0 ? '+' : ''}${retPct.toFixed(2)}% return · Goal: $1,000,000 by Dec 31 2026`;
+  document.getElementById('cp-pct').textContent    = `${progress.toFixed(1)}% to goal`;
+  document.getElementById('cp-days').textContent   = `${daysLeft} days remaining`;
+  document.getElementById('cp-bar').style.width    = `${progress}%`;
+  document.getElementById('cp-bar-mid').textContent = `$${Math.round(totalValue).toLocaleString()} now`;
+  document.getElementById('cp-cash').textContent   = `$${Math.round(claudePort.cash).toLocaleString()}`;
+  document.getElementById('cp-inv').textContent    = `$${Math.round(invested).toLocaleString()}`;
+  const pnlEl = document.getElementById('cp-pnl');
+  pnlEl.textContent  = `${pnl >= 0 ? '+' : '-'}$${fmt2(Math.abs(pnl))}`;
+  pnlEl.className    = `ch-stat-val ${pnl >= 0 ? 'pos' : 'neg'}`;
+  document.getElementById('cp-trades').textContent = trades;
+  document.getElementById('tb-claude').textContent = positions.length;
+
+  // Open positions table
+  const openWrap = document.getElementById('cp-open-wrap');
+  if (!positions.length) {
+    openWrap.innerHTML = `<div class="claude-empty">No open positions yet. Claude will auto-buy high-conviction buy signals (score ≥ ${CLAUDE_MIN_SCORE}) on the next scan.</div>`;
+  } else {
+    openWrap.innerHTML = `<div class="table-scroll"><table>
+      <thead><tr>
+        <th>Symbol</th><th>Shares</th><th>Buy Price</th><th>Current</th>
+        <th>Market Value</th><th>Unrealized P&amp;L</th><th>Target</th><th>Stop</th><th>Score</th>
+      </tr></thead>
+      <tbody>${positions.map(pos => {
+        const r      = results[pos.sym];
+        const cur    = r?.price || pos.buyPrice;
+        const mv     = pos.shares * cur;
+        const unreal = mv - pos.invested;
+        const upct   = ((cur - pos.buyPrice) / pos.buyPrice * 100).toFixed(2);
+        const cls    = unreal >= 0 ? 'pnl-pos' : 'pnl-neg';
+        const since  = timeAgo(new Date(pos.buyDate).getTime() / 1000);
+        const distToTarget = pos.sellTarget ? ((pos.sellTarget - cur) / cur * 100).toFixed(1) : '—';
+        return `<tr class="${unreal >= 0 ? 'row-sell' : 'row-buy'}">
+          <td><div class="sym">${pos.sym}</div><div class="sym-name">${pos.name}</div><div class="sym-ind">${since} ago</div></td>
+          <td><strong>${pos.shares}</strong></td>
+          <td>$${pos.buyPrice.toFixed(2)}</td>
+          <td>$${cur.toFixed(2)}</td>
+          <td><strong>$${fmt2(mv)}</strong></td>
+          <td><span class="${cls}">${unreal >= 0 ? '+' : '-'}$${fmt2(Math.abs(unreal))}<br><span style="font-size:10px">${upct}%</span></span></td>
+          <td>
+            <span class="strike-price strike-sell">$${pos.sellTarget ? pos.sellTarget.toFixed(2) : (pos.buyPrice*(1+getSellThr())).toFixed(2)}</span>
+            <div style="font-size:10px;color:#059669;font-weight:700">+${pos.sellThrPct ? (pos.sellThrPct*100).toFixed(0) : (getSellThr()*100).toFixed(0)}% target</div>
+            <div style="font-size:10px;color:#64748b">${distToTarget !== '—' ? distToTarget+'% away' : ''}</div>
+          </td>
+          <td>
+            <span class="strike-price strike-stop">$${pos.stopLoss ? pos.stopLoss.toFixed(2) : (pos.buyPrice*0.93).toFixed(2)}</span>
+            <div style="font-size:10px;color:#ef4444;font-weight:700">−${pos.stopLoss ? ((pos.buyPrice - pos.stopLoss)/pos.buyPrice*100).toFixed(1) : '7.0'}% stop</div>
+          </td>
+          <td><div class="score-ring ${pos.score>=70?'high':pos.score>=40?'med':'low'}" style="width:32px;height:32px;font-size:11px">${pos.score}</div></td>
+        </tr>`;
+      }).join('')}</tbody>
+    </table></div>`;
+  }
+
+  // Closed trades
+  const closedWrap = document.getElementById('cp-closed-wrap');
+  if (!claudePort.closed.length) {
+    closedWrap.innerHTML = `<div class="claude-empty">No completed trades yet.</div>`;
+  } else {
+    closedWrap.innerHTML = `<div class="table-scroll"><table>
+      <thead><tr>
+        <th>Symbol</th><th>Shares</th><th>Buy</th><th>Sell</th>
+        <th>P&amp;L</th><th>Return</th><th>Result</th><th>Dates</th>
+      </tr></thead>
+      <tbody>${claudePort.closed.map(t => {
+        const isWin  = t.pnl >= 0;
+        const reason = t.reason === 'take-profit' ? '🎯 Target hit' : '🛑 Stop hit';
+        return `<tr class="${isWin ? 'row-sell' : 'row-buy'}">
+          <td><div class="sym">${t.sym}</div><div class="sym-name">${t.name}</div></td>
+          <td>${t.shares}</td>
+          <td>$${t.buyPrice.toFixed(2)}</td>
+          <td>$${t.sellPrice.toFixed(2)}</td>
+          <td><span class="${isWin ? 'pnl-pos' : 'pnl-neg'}">${isWin ? '+' : '-'}$${fmt2(Math.abs(t.pnl))}</span></td>
+          <td><span class="${isWin ? 'pnl-pos' : 'pnl-neg'}" style="font-size:14px;font-weight:800">${t.pnlPct >= 0 ? '+' : ''}${t.pnlPct.toFixed(2)}%</span></td>
+          <td>${reason}</td>
+          <td style="font-size:11px;color:#64748b">${new Date(t.buyDate).toLocaleDateString()}<br>→ ${new Date(t.sellDate).toLocaleDateString()}</td>
+        </tr>`;
+      }).join('')}</tbody>
+    </table></div>`;
+  }
+
+  // Decision log
+  const logWrap = document.getElementById('cp-log');
+  if (!claudePort.log.length) {
+    logWrap.innerHTML = `<div class="claude-empty">Claude's trade decisions will appear here after the next scan.</div>`;
+  } else {
+    logWrap.innerHTML = claudePort.log.map(l => `
+      <div class="log-item">
+        <div class="log-dot ${l.type === 'buy' ? 'buy' : l.type === 'sell' ? 'sell' : l.type === 'stop' ? 'stop' : 'buy'}"></div>
+        <div>
+          <div class="log-body"><strong>${l.msg}</strong> — ${l.detail}</div>
+          <div class="log-time">${new Date(l.ts).toLocaleString()}</div>
+        </div>
+      </div>`).join('');
+  }
+}
+
+function resetClaudePortfolio() {
+  if (!confirm('Reset Claude\'s portfolio back to $500,000? All positions, trades and logs will be cleared.')) return;
+  claudePort = { cash: CLAUDE_INITIAL, positions: {}, closed: [], totalPnL: 0, log: [] };
+  saveStorage();
+  renderClaudePortfolio();
+  toast('🤖 Claude reset', 'Portfolio reset to $500,000. Ready for new picks.', 'info');
+}
+
+function checkPortfolioAutoTrigger(sym, price) {
+  const pos = portfolio.positions[sym];
+  if (!pos) return;
+  const r = results[sym];
+
+  // Sync strike prices from the latest analysis every scan so triggers use
+  // the most precise Fibonacci/ATR/analyst levels, not the flat % from buy time
+  if (r?.strikeData) {
+    if (r.strikeData.sellTarget && r.strikeData.sellTarget > pos.buyPrice)
+      pos.sellTarget = r.strikeData.sellTarget;
+    if (r.strikeData.stopLoss && r.strikeData.stopLoss > 0)
+      pos.stopLoss = r.strikeData.stopLoss;
+  }
+
+  const sellTarget = pos.sellTarget || pos.buyPrice * (1 + getSellThr());
+  const stopLoss   = pos.stopLoss   || pos.buyPrice * 0.93;
+  const gainPct    = (price - pos.buyPrice) / pos.buyPrice;
+
+  if (price >= sellTarget) {
+    autoClosePosition(sym, price, 'take-profit', gainPct);
+  } else if (price <= stopLoss) {
+    autoClosePosition(sym, price, 'stop-loss', gainPct);
+  }
+}
+
+function autoClosePosition(sym, price, reason, changePct) {
+  const pos = portfolio.positions[sym];
+  if (!pos) return;
+  const proceeds = pos.shares * price;
+  const cost     = pos.shares * pos.buyPrice;
+  const pnl      = proceeds - cost;
+  const pnlPct   = (changePct * 100).toFixed(2);
+  const sign     = pnl >= 0 ? '+' : '-';
+
+  portfolio.cash     += proceeds;
+  portfolio.totalPnL += pnl;
+  portfolio.closed.unshift({
+    sym, name: pos.name, shares: pos.shares,
+    buyPrice: pos.buyPrice, sellPrice: price,
+    buyDate: pos.buyDate, sellDate: new Date().toISOString(),
+    pnl, pnlPct: parseFloat(pnlPct), proceeds, cost,
+    autoReason: reason
+  });
+  delete portfolio.positions[sym];
+
+  const isProfit = reason === 'take-profit';
+  const emoji    = isProfit ? '🎯' : '🛑';
+  const label    = isProfit ? 'Take Profit' : 'Stop Loss';
+  toast(`${emoji} AUTO ${label}: ${sym}`,
+    `${pos.shares} shs @ $${price.toFixed(2)} · ${sign}$${Math.abs(pnl).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})} (${pnlPct}%)`,
+    isProfit ? 'sell' : 'info');
+  pushNotif(`${emoji} ${label} AUTO: ${sym}`, `${sign}${Math.abs(pnlPct)}% · Sold ${pos.shares} shs @ $${price.toFixed(2)}`);
+  saveStorage();
+  renderPortfolio();
+}
+
+function openBuyModal(sym) {
+  const r = results[sym];
+  if (!r || !r.price) { toast('No price data', 'Scan this stock first.', 'info'); return; }
+  _modalSym = sym;
+  document.getElementById('bm-title').textContent = `Buy ${sym}`;
+  document.getElementById('bm-sub').textContent   = r.name || sym;
+  document.getElementById('bm-price').textContent = `$${r.price.toFixed(2)}`;
+  document.getElementById('bm-cash').textContent  = `$${portfolio.cash.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0})}`;
+  document.getElementById('bm-amount').value = '';
+  document.getElementById('bm-derived').textContent = 'Enter an amount to see position details.';
+  document.getElementById('bm-warn').style.display = 'none';
+  document.getElementById('buy-modal').style.display = 'flex';
+  setTimeout(() => document.getElementById('bm-amount').focus(), 100);
+}
+
+function closeBuyModal() {
+  document.getElementById('buy-modal').style.display = 'none';
+  _modalSym = null;
+}
+
+function setModalPct(pct) {
+  const amt = Math.floor(portfolio.cash * pct / 100) * 100;
+  document.getElementById('bm-amount').value = amt;
+  updateModalDerived();
+}
+
+function updateModalDerived() {
+  if (!_modalSym) return;
+  const r      = results[_modalSym];
+  const amt    = parseFloat(document.getElementById('bm-amount').value) || 0;
+  const warn   = document.getElementById('bm-warn');
+  const div    = document.getElementById('bm-derived');
+  const btn    = document.getElementById('bm-confirm');
+  if (!amt || amt <= 0) { div.textContent = 'Enter an amount to see position details.'; warn.style.display='none'; btn.disabled=false; return; }
+  const overCash = amt > portfolio.cash;
+  warn.style.display = overCash ? 'block' : 'none';
+  btn.disabled = overCash;
+  const shares      = Math.floor(amt / r.price);
+  const actualCost  = shares * r.price;
+  const sellTarget  = r.strikeData ? r.strikeData.sellTarget : r.price * (1 + getSellThr());
+  const estGain     = (sellTarget - r.price) * shares;
+  const cashAfter   = portfolio.cash - actualCost;
+  const allocPct    = (actualCost / PORT_INITIAL * 100).toFixed(1);
+  div.innerHTML = `
+    <strong>${shares.toLocaleString()} shares</strong> @ $${r.price.toFixed(2)}<br>
+    Total cost: <strong>$${actualCost.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</strong> &nbsp;·&nbsp; Portfolio allocation: <strong>${allocPct}%</strong><br>
+    Cash after: <strong>$${cashAfter.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0})}</strong><br>
+    Est. gain at sell target ($${sellTarget.toFixed(2)}): <strong style="color:#059669">+$${estGain.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0})}</strong>`;
+}
+
+function confirmBuy() {
+  if (!_modalSym) return;
+  const sym    = _modalSym;
+  const r      = results[sym];
+  const amt    = parseFloat(document.getElementById('bm-amount').value) || 0;
+  if (!amt || amt <= 0) { toast('Enter an amount', '', 'info'); return; }
+  if (amt > portfolio.cash) { toast('Insufficient cash', `Available: $${portfolio.cash.toLocaleString()}`, 'info'); return; }
+  const shares    = Math.floor(amt / r.price);
+  if (shares < 1) { toast('Amount too small', 'Cannot buy less than 1 share.', 'info'); return; }
+  const actualCost = shares * r.price;
+
+  if (portfolio.positions[sym]) {
+    // Average into existing position
+    const pos = portfolio.positions[sym];
+    const totalShares = pos.shares + shares;
+    const totalCost   = pos.shares * pos.buyPrice + actualCost;
+    pos.shares    = totalShares;
+    pos.buyPrice  = totalCost / totalShares;
+    pos.invested  = totalCost;
+  } else {
+    const sellThrPct = getSellThr();
+    const sellTarget = r.price * (1 + sellThrPct);
+    const stopLoss   = r.strikeData?.stopLoss || r.price * 0.93;
+    portfolio.positions[sym] = {
+      sym, name: r.name || sym,
+      shares, buyPrice: r.price, buyDate: new Date().toISOString(),
+      invested: actualCost,
+      sellTarget, stopLoss,
+      sellThrPct,                       // % gain programmed at buy time
+      score: r.score || 0
+    };
+  }
+  portfolio.cash -= actualCost;
+  closeBuyModal();
+  saveStorage();
+  renderPortfolio();
+  renderAll();
+  toast(`Bought ${sym}`, `${shares} shares @ $${r.price.toFixed(2)} · Cost $${actualCost.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}`, 'buy');
+}
+
+function sellPosition(sym) {
+  const pos = portfolio.positions[sym];
+  if (!pos) return;
+  const r   = results[sym];
+  if (!r || !r.price) { toast('No live price', 'Rescan to get the latest price.', 'info'); return; }
+  const proceeds  = pos.shares * r.price;
+  const cost      = pos.shares * pos.buyPrice;
+  const pnl       = proceeds - cost;
+  const pnlPct    = ((r.price - pos.buyPrice) / pos.buyPrice * 100).toFixed(2);
+  portfolio.cash += proceeds;
+  portfolio.totalPnL += pnl;
+  portfolio.closed.unshift({
+    sym, name: pos.name, shares: pos.shares,
+    buyPrice: pos.buyPrice, sellPrice: r.price,
+    buyDate: pos.buyDate, sellDate: new Date().toISOString(),
+    pnl, pnlPct: parseFloat(pnlPct), proceeds, cost
+  });
+  delete portfolio.positions[sym];
+  saveStorage();
+  renderPortfolio();
+  renderAll();
+  const sign = pnl >= 0 ? '+' : '-';
+  toast(`Sold ${sym}`, `${pos.shares} shares · ${sign}$${Math.abs(pnl).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})} (${pnlPct}%)`, pnl >= 0 ? 'sell' : 'info');
+}
+
+function resetPortfolio() {
+  if (!confirm('Reset portfolio to $500,000 starting cash? All positions and history will be cleared.')) return;
+  portfolio = { cash: PORT_INITIAL, positions: {}, closed: [], totalPnL: 0 };
+  saveStorage();
+  renderPortfolio();
+  renderAll();
+  toast('Portfolio reset', 'Starting fresh with $500,000.', 'info');
+}
+
+function renderPortfolio() {
+  const positions = Object.values(portfolio.positions);
+
+  // Compute total market value of open positions
+  let mktValue = 0;
+  positions.forEach(pos => {
+    const r = results[pos.sym];
+    mktValue += pos.shares * (r?.price || pos.buyPrice);
+  });
+  const totalValue = portfolio.cash + mktValue;
+  const invested   = positions.reduce((s,p) => s + p.invested, 0);
+  const ret        = ((totalValue - PORT_INITIAL) / PORT_INITIAL * 100);
+  const pnl        = portfolio.totalPnL;
+
+  const fmt  = (v, dec=0) => v.toLocaleString('en-US', {minimumFractionDigits:dec,maximumFractionDigits:dec});
+  const fmtD = v => `${v>=0?'+':'-'}$${fmt(Math.abs(v),2)}`;
+
+  document.getElementById('pt-total').textContent = `$${fmt(totalValue)}`;
+  document.getElementById('pt-cash').textContent  = `$${fmt(portfolio.cash)}`;
+  document.getElementById('pt-inv').textContent   = `$${fmt(invested)}`;
+  const pnlEl = document.getElementById('pt-pnl');
+  pnlEl.textContent = fmtD(pnl);
+  pnlEl.className   = 'port-stat-value ' + (pnl >= 0 ? 'green' : 'red');
+  const retEl = document.getElementById('pt-ret');
+  retEl.textContent = `${ret>=0?'+':''}${ret.toFixed(2)}%`;
+  retEl.style.color = ret >= 0 ? '#059669' : '#dc2626';
+
+  // Badge
+  document.getElementById('tb-port').textContent = positions.length;
+
+  // Open positions table
+  const openWrap = document.getElementById('port-open-wrap');
+  if (!positions.length) {
+    openWrap.innerHTML = `<div class="port-empty">No open positions. Click <strong>Simulate Buy</strong> on any buy signal to enter a trade.</div>`;
+  } else {
+    openWrap.innerHTML = `<div class="table-scroll"><table>
+      <thead><tr>
+        <th>Symbol</th><th>Shares</th><th>Avg Cost</th><th>Current</th>
+        <th>Market Value</th><th>Unrealized P&amp;L</th><th>Allocation</th><th>Action</th>
+      </tr></thead>
+      <tbody>${positions.map(pos => {
+        const r      = results[pos.sym];
+        const cur    = r?.price || pos.buyPrice;
+        const mv     = pos.shares * cur;
+        const unreal = mv - pos.invested;
+        const upct   = ((cur - pos.buyPrice) / pos.buyPrice * 100).toFixed(2);
+        const alloc  = (mv / totalValue * 100).toFixed(1);
+        const pnlCls = unreal >= 0 ? 'pnl-pos' : 'pnl-neg';
+        const since  = pos.buyDate ? ` · ${timeAgo(new Date(pos.buyDate).getTime()/1000)}` : '';
+        return `<tr class="${unreal>=0?'row-sell':'row-buy'}">
+          <td><div class="sym">${pos.sym}</div><div class="sym-name">${pos.name}</div><div class="sym-ind">Entered${since}</div></td>
+          <td><strong>${pos.shares.toLocaleString()}</strong></td>
+          <td>$${pos.buyPrice.toFixed(2)}</td>
+          <td>$${cur.toFixed(2)}</td>
+          <td><strong>$${fmt(mv,2)}</strong></td>
+          <td><span class="${pnlCls}">${unreal>=0?'+':'-'}$${fmt(Math.abs(unreal),2)}<br><span style="font-size:10px">${upct}%</span></span></td>
+          <td>
+            <div style="font-size:12px;font-weight:700">${alloc}%</div>
+            <div class="alloc-bar"><div class="alloc-bar-fill" style="width:${Math.min(100,alloc)}%"></div></div>
+          </td>
+          <td><button class="btn-exit" onclick="sellPosition('${pos.sym}')">Exit Position</button></td>
+        </tr>`;
+      }).join('')}</tbody>
+    </table></div>`;
+  }
+
+  // Closed trades table
+  const closedWrap = document.getElementById('port-closed-wrap');
+  if (!portfolio.closed.length) {
+    closedWrap.innerHTML = `<div class="port-empty">No closed trades yet.</div>`;
+  } else {
+    closedWrap.innerHTML = `<div class="table-scroll"><table>
+      <thead><tr>
+        <th>Symbol</th><th>Shares</th><th>Buy Price</th><th>Sell Price</th>
+        <th>Proceeds</th><th>Realized P&amp;L</th><th>Return</th><th>Dates</th>
+      </tr></thead>
+      <tbody>${portfolio.closed.map(t => {
+        const pnlCls = t.pnl >= 0 ? 'pnl-pos' : 'pnl-neg';
+        const buyD   = new Date(t.buyDate).toLocaleDateString();
+        const sellD  = new Date(t.sellDate).toLocaleDateString();
+        return `<tr class="${t.pnl>=0?'row-sell':'row-buy'}">
+          <td><div class="sym">${t.sym}</div><div class="sym-name">${t.name}</div></td>
+          <td>${t.shares.toLocaleString()}</td>
+          <td>$${t.buyPrice.toFixed(2)}</td>
+          <td>$${t.sellPrice.toFixed(2)}</td>
+          <td>$${fmt(t.proceeds,2)}</td>
+          <td><span class="${pnlCls}">${t.pnl>=0?'+':'-'}$${fmt(Math.abs(t.pnl),2)}</span></td>
+          <td><span class="${pnlCls}" style="font-size:14px;font-weight:800">${t.pnlPct>=0?'+':''}${t.pnlPct.toFixed(2)}%</span></td>
+          <td style="font-size:11px;color:#64748b">${buyD}<br>→ ${sellD}</td>
+        </tr>`;
+      }).join('')}</tbody>
+    </table></div>`;
+  }
+}
+
+/* INIT */
+setInterval(()=>{document.getElementById('clock').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});},1000);
+loadStorage();
+renderSidebar();
+renderPortfolio();
+renderClaudePortfolio();
+if(Object.keys(results).length){updateSummaryCards();renderAll();setDot('live','Live');}
+if(typeof Notification!=='undefined'&&Notification.permission==='granted'){document.getElementById('notif-btn').classList.add('on');document.getElementById('notif-btn').textContent='🔔 Alerts ON';}
+
+// ── Auto-load from data.json when served via HTTP (GitHub Pages / Netlify) ──
+async function tryLoadDataJson() {
+  if (window.location.protocol === 'file:') return;
+  try {
+    const res = await fetch('./data.json?_=' + Date.now());
+    if (!res.ok) return;
+    const d = await res.json();
+    if (!d.results || !d.scannedAt || Object.keys(d.results).length === 0) return;
+
+    // Merge market data from data.json into results; keep portfolio from localStorage
+    Object.entries(d.results).forEach(([sym, r]) => {
+      const local = results[sym] || {};
+      results[sym] = {
+        ...r,
+        // Preserve the higher rolling high between server and local (local tracks live scans)
+        rollingHigh: Math.max(r.rollingHigh || 0, local.rollingHigh || 0) || r.rollingHigh,
+      };
+    });
+
+    // Auto-select the industries from the server config so the dashboard shows them
+    if (Array.isArray(d.industries) && d.industries.length) {
+      d.industries.forEach(ind => selectedIndustries.add(ind));
+      renderSidebar();
+    }
+
+    // Show the freshness badge
+    const mins = Math.round((Date.now() - new Date(d.scannedAt).getTime()) / 60000);
+    const label = mins < 2 ? 'Just updated' : mins < 60 ? `${mins}m ago` : `${Math.round(mins/60)}h ago`;
+    document.getElementById('auto-scan-label').textContent = `Auto-scan · ${label}`;
+    document.getElementById('auto-scan-badge').style.display = 'flex';
+
+    updateSummaryCards();
+    renderAll();
+    setDot('live', 'Live');
+    saveStorage();
+  } catch(e) {}
+}
+tryLoadDataJson();
+
+// Refresh data.json every 5 minutes while the tab is open
+setInterval(tryLoadDataJson, 5 * 60 * 1000);
+</script>
+</body>
+</html>
